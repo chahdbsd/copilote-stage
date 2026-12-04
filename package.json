@@ -7,7 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/server.js"
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "node --env-file-if-exists=.env --test"
   },
   "dependencies": {
     "fastify": "^5.12.8",

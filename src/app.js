@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import Fastify from 'fastify';
 import { dedupKey } from './dedup.js';
 
@@ -12,8 +13,23 @@ const offerSchema = {
   },
 };
 
+const pageFiles = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/style.css': ['style.css', 'text/css; charset=utf-8'],
+  '/main.js': ['main.js', 'text/javascript; charset=utf-8'],
+  '/stats.js': ['stats.js', 'text/javascript; charset=utf-8'],
+};
+
 export function buildApp(db, options = {}) {
   const app = Fastify(options);
+
+  for (const [path, [file, type]] of Object.entries(pageFiles)) {
+    app.get(path, async (request, reply) => {
+      // Le navigateur n'exécute que les scripts servis par l'API.
+      reply.header('content-security-policy', "default-src 'self'").type(type);
+      return readFile(new URL(`../public/${file}`, import.meta.url));
+    });
+  }
 
   app.get('/health', async () => ({ status: 'ok' }));
 

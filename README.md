@@ -1,6 +1,6 @@
 # Copilote de recherche de stage
 
-API pour enregistrer et lister des offres de stage.
+Page web et API pour enregistrer et lister des offres de stage.
 
 ## Démarrer
 
@@ -13,7 +13,7 @@ Nécessite Docker.
 docker compose up -d --build --wait
 ```
 
-L'API répond sur http://localhost:3000.
+La page est sur http://localhost:3000.
 
 ## Développer
 
@@ -31,6 +31,7 @@ Les tests utilisent une base temporaire, supprimée à la fin.
 
 ## Routes
 
+- `GET /` : affiche la page web.
 - `GET /health` : vérifie que l'API répond.
 - `POST /offers` : ajoute une offre (`company`, `title`, et en option `city`, `url`).
 - `GET /offers` : liste les offres, de la plus récente à la plus ancienne.

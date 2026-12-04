@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mes offres de stage</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/main.js" type="module"></script>
+</head>
+<body>
+  <nav aria-label="Menu">
+    <p class="brand">Mes stages</p>
+    <a href="#accueil">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10 10 3l7 7v7h-5v-5H8v5H3z"/></svg>
+      Accueil
+    </a>
+    <a href="#ajouter">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3h4v5h5v4h-5v5H8v-5H3V8h5z"/></svg>
+      Ajouter
+    </a>
+    <a href="#offres">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h6v6H3zm8 0h6v6h-6zM3 11h6v6H3zm8 0h6v6h-6z"/></svg>
+      Mes offres
+    </a>
+  </nav>
+
+  <main>
+    <section id="accueil" aria-labelledby="welcome">
+      <div class="banner">
+        <div>
+          <h1 id="welcome">Bonjour Chahd !</h1>
+          <p>Une offre à la fois, tu vas y arriver.</p>
+        </div>
+        <svg class="steps" viewBox="0 0 300 190" aria-hidden="true">
+          <rect x="10" y="150" width="66" height="60" rx="10" fill="#2f8fe0"/>
+          <rect x="80" y="118" width="66" height="92" rx="10" fill="#f2669f"/>
+          <rect x="150" y="86" width="66" height="124" rx="10" fill="#a88bf2"/>
+          <rect x="220" y="54" width="66" height="156" rx="10" fill="#5a2fc0"/>
+          <path d="M253 54V12" stroke="#2a1a52" stroke-width="4" stroke-linecap="round"/>
+          <path d="m255 12 30 11-30 11z" fill="#f2669f"/>
+          <path d="M58 112q22-48 52-8" fill="none" stroke="#2a1a52" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/>
+          <circle cx="43" cy="132" r="18" fill="#fff"/>
+          <circle cx="38" cy="128" r="2.5" fill="#2a1a52"/>
+          <circle cx="50" cy="128" r="2.5" fill="#2a1a52"/>
+          <path d="M37 136q7 7 14 0" fill="none" stroke="#2a1a52" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <dl class="stats">
+        <div><dt>Offres au total</dt><dd data-stat="total">–</dd></div>
+        <div><dt>Entreprises</dt><dd data-stat="companies">–</dd></div>
+        <div><dt>Villes</dt><dd data-stat="cities">–</dd></div>
+        <div><dt>Ajoutées cette semaine</dt><dd data-stat="thisWeek">–</dd></div>
+      </dl>
+    </section>
+
+    <section id="ajouter" class="card" aria-labelledby="form-title">
+      <h2 id="form-title">Ajouter une offre</h2>
+      <form id="offer-form" novalidate>
+        <label>Entreprise
+          <input name="company" maxlength="200" required autocomplete="off">
+        </label>
+        <label>Intitulé
+          <input name="title" maxlength="200" required autocomplete="off">
+        </label>
+        <label>Ville <span class="hint">facultatif</span>
+          <input name="city" maxlength="200" autocomplete="off">
+        </label>
+        <label>Lien <span class="hint">facultatif</span>
+          <input name="url" type="url" maxlength="2000" placeholder="https://" autocomplete="off">
+        </label>
+        <button>Ajouter l'offre</button>
+        <p id="message" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="chart-title">
+      <h2 id="chart-title">Offres par ville</h2>
+      <p id="chart-info">Chargement…</p>
+      <svg id="chart" role="img" height="0"></svg>
+    </section>
+
+    <section id="offres" aria-labelledby="list-title">
+      <h2 id="list-title">Mes offres</h2>
+      <p id="list-info" class="card">Chargement…</p>
+      <ul id="offers"></ul>
+    </section>
+  </main>
+</body>
+</html>

@@ -4,5 +4,6 @@ ENV NODE_ENV=production API_HOST=0.0.0.0
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY src ./src
+COPY public ./public
 USER node
 CMD ["node", "src/server.js"]

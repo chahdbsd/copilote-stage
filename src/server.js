@@ -1,6 +1,10 @@
 import { buildApp } from './app.js';
+import { createPool } from './db.js';
 
-const app = buildApp({ logger: true });
+const db = createPool();
+const app = buildApp(db, { logger: true });
+// Sans cet écouteur, une coupure de la base arrêterait l'API.
+db.on('error', (err) => app.log.error(err));
 
 try {
   await app.listen({ port: Number(process.env.PORT ?? 3000) });

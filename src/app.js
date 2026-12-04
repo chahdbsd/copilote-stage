@@ -15,6 +15,7 @@ const offerSchema = {
 
 const pageFiles = {
   '/': ['index.html', 'text/html; charset=utf-8'],
+  '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/main.js': ['main.js', 'text/javascript; charset=utf-8'],
   '/stats.js': ['stats.js', 'text/javascript; charset=utf-8'],

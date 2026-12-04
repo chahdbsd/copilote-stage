@@ -16,7 +16,7 @@ test('sert la page et ses fichiers', async () => {
     ...page.body.matchAll(/(?:src|href)="(\/[^"]+)"/g),
     ...script.body.matchAll(/from '(\/[^']+)'/g),
   ];
-  assert.equal(paths.length, 3);
+  assert.equal(paths.length, 4);
   for (const [, path] of paths) {
     assert.equal((await app.inject(path)).statusCode, 200, path);
   }

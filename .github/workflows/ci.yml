@@ -1,0 +1,25 @@
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Générer un mot de passe jetable
+        run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+      - name: Lancer PostgreSQL
+        run: docker compose up -d --wait db
+      - run: npm test
+      - name: Construire l'image et vérifier que l'API démarre
+        run: docker compose up -d --build --wait

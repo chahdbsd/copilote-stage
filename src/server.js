@@ -7,7 +7,10 @@ const app = buildApp(db, { logger: true });
 db.on('error', (err) => app.log.error(err));
 
 try {
-  await app.listen({ port: Number(process.env.PORT ?? 3000) });
+  await app.listen({
+    host: process.env.API_HOST ?? 'localhost',
+    port: Number(process.env.PORT ?? 3000),
+  });
 } catch (err) {
   app.log.error(err);
   process.exit(1);

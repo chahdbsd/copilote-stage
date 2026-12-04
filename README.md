@@ -4,18 +4,30 @@ API pour enregistrer et lister des offres de stage.
 
 ## Démarrer
 
-Nécessite Node.js 24 ou plus récent et Docker.
+Nécessite Docker.
 
 1. Copier `.env.example` vers `.env` et y choisir un mot de passe.
-2. Lancer la base puis l'API :
+2. Lancer l'API et la base :
 
 ```sh
-docker compose up -d --wait
-npm install
-npm start
+docker compose up -d --build --wait
 ```
 
 L'API répond sur http://localhost:3000.
+
+## Développer
+
+Nécessite aussi Node.js 24 ou plus récent.
+
+```sh
+docker compose stop api
+docker compose up -d --wait db
+npm install
+npm test
+npm start
+```
+
+Les tests utilisent une base temporaire, supprimée à la fin.
 
 ## Routes
 

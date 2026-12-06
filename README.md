@@ -15,6 +15,13 @@ docker compose up -d --build --wait
 
 La page est sur http://localhost:3000.
 
+## Analyse des annonces par IA
+
+L'extraction des informations d'une annonce utilise l'API Anthropic.
+Pour l'activer, mettre une clé dans `ANTHROPIC_API_KEY` du fichier `.env`
+(`ANTHROPIC_MODEL` permet de changer de modèle). Sans clé, tout le reste fonctionne.
+Les tests n'appellent jamais l'API : ils utilisent un faux modèle.
+
 ## Développer
 
 Nécessite aussi Node.js 24 ou plus récent.

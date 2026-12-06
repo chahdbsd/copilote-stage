@@ -7,10 +7,25 @@ const listInfo = document.querySelector('#list-info');
 const list = document.querySelector('#offers');
 const chart = document.querySelector('#chart');
 const chartInfo = document.querySelector('#chart-info');
+const analyzeForm = document.querySelector('#analyze-form');
+const analyzeButton = analyzeForm.querySelector('button');
+const analyzeMessage = document.querySelector('#analyze-message');
+const startDateRead = document.querySelector('#start-date-read');
+
+const NOT_SPECIFIED = 'non précisé';
+const MAX_TEXT_LENGTH = 20000;
+// Champs du formulaire préremplis par l'analyse (la date de début est à part).
+// Un champ vide ou une date incomplète est signalé « à compléter ».
+const PREFILLED = ['company', 'title', 'city', 'duration', 'missions', 'technologies', 'tools', 'url'];
 
 function showMessage(kind, text) {
   message.dataset.kind = kind;
   message.textContent = text;
+}
+
+function showAnalyzeMessage(kind, text) {
+  analyzeMessage.dataset.kind = kind;
+  analyzeMessage.textContent = text;
 }
 
 // textContent affiche toujours du texte, même si la valeur contient du HTML.
@@ -183,6 +198,101 @@ async function loadOffers() {
   }
 }
 
+// Un champ « non précisé » reste vide, avec ce mot en indication et un fond qui le signale.
+function markField(input, value) {
+  input.dataset.placeholder ??= input.placeholder;
+  const missing = !value || value === NOT_SPECIFIED;
+  input.value = missing ? '' : value;
+  input.classList.toggle('missing', missing);
+  input.placeholder = missing ? NOT_SPECIFIED : input.dataset.placeholder;
+  return missing;
+}
+
+function clearMarks() {
+  for (const input of form.querySelectorAll('.missing')) {
+    input.classList.remove('missing');
+    input.placeholder = input.dataset.placeholder ?? '';
+  }
+  startDateRead.textContent = '';
+}
+
+function prefill(fields) {
+  form.reset();
+  clearMarks();
+  let missing = 0;
+  for (const name of PREFILLED) {
+    const empty = markField(form.elements[name], fields[name]);
+    // Une annonce sans lien n'est pas un manque à signaler.
+    if (name === 'url') {
+      form.elements.url.classList.remove('missing');
+      form.elements.url.placeholder = form.elements.url.dataset.placeholder;
+    } else if (empty) {
+      missing += 1;
+    }
+  }
+
+  // Le champ date n'accepte que AAAA-MM-JJ : sinon, la date lue est affichée à côté.
+  const start = fields.start_date ?? NOT_SPECIFIED;
+  const exactDate = /^\d{4}-\d{2}-\d{2}$/.test(start);
+  if (markField(form.elements.start_date, exactDate ? start : '')) missing += 1;
+  if (!exactDate && start !== NOT_SPECIFIED) {
+    startDateRead.textContent = `Lu dans l'annonce : ${start}`;
+  }
+
+  form.querySelector('details').open = true;
+  return missing;
+}
+
+async function analyze() {
+  const text = analyzeForm.elements.text.value.trim();
+  const url = analyzeForm.elements.url.value.trim();
+  if (!text) {
+    showAnalyzeMessage('error', "Colle le texte de l'annonce avant de lancer l'analyse.");
+    return;
+  }
+  if (text.length > MAX_TEXT_LENGTH) {
+    showAnalyzeMessage('error', `L'annonce est trop longue (${text.length} caractères, ${MAX_TEXT_LENGTH} au maximum). Garde seulement la description du poste.`);
+    return;
+  }
+  if (url && !isWebLink(url)) {
+    showAnalyzeMessage('error', 'Le lien doit commencer par http:// ou https://.');
+    return;
+  }
+
+  showAnalyzeMessage('info', "Analyse en cours… Cela peut prendre jusqu'à 40 secondes.");
+  const response = await fetch('/offers/analyze', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(url ? { text, url } : { text }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    showAnalyzeMessage('error', data.message ?? "L'analyse a échoué. Remplis le formulaire à la main.");
+    return;
+  }
+
+  const missing = prefill(data);
+  showAnalyzeMessage('success', missing
+    ? `Formulaire prérempli. ${missing} champ${missing > 1 ? 's' : ''} à compléter (en jaune). Relis tout avant d'enregistrer.`
+    : 'Formulaire prérempli. Relis tout avant d\'enregistrer.');
+  form.elements.company.focus();
+}
+
+analyzeForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  analyzeButton.disabled = true;
+  try {
+    await analyze();
+  } catch {
+    showAnalyzeMessage('error', "L'analyse n'a pas pu être lancée. Vérifie que l'API est démarrée.");
+  } finally {
+    analyzeButton.disabled = false;
+  }
+});
+
+// Dès qu'on corrige un champ signalé, il n'est plus marqué.
+form.addEventListener('input', (event) => event.target.classList.remove('missing'));
+
 async function addOffer() {
   const offer = Object.fromEntries(new FormData(form));
   offer.url = offer.url.trim();
@@ -198,8 +308,11 @@ async function addOffer() {
   });
 
   if (response.status === 201) {
-    showMessage('success', 'Offre ajoutée.');
+    showMessage('success', 'Offre enregistrée.');
     form.reset();
+    clearMarks();
+    analyzeForm.reset();
+    analyzeMessage.textContent = '';
     form.elements.company.focus();
     await loadOffers();
   } else if (response.status === 409) {

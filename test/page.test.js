@@ -10,6 +10,8 @@ test('sert la page et ses fichiers', async () => {
   assert.equal(page.statusCode, 200);
   assert.match(page.headers['content-type'], /^text\/html/);
   assert.match(page.body, /<form id="offer-form"/);
+  assert.match(page.body, /<form id="analyze-form"/);
+  assert.match(page.body, /<textarea name="text"/);
 
   const script = await app.inject('/main.js');
   const paths = [

@@ -57,7 +57,19 @@
 
     <section id="ajouter" class="card" aria-labelledby="form-title">
       <h2 id="form-title">Ajouter une offre</h2>
+      <form id="analyze-form" novalidate>
+        <label>Annonce <span class="hint">colle le texte, l'IA préremplit le formulaire</span>
+          <textarea name="text" rows="6"></textarea>
+        </label>
+        <label>Lien de l'annonce <span class="hint">facultatif</span>
+          <input name="url" type="url" maxlength="2000" placeholder="https://" autocomplete="off">
+        </label>
+        <button>Analyser</button>
+        <p id="analyze-message" role="status"></p>
+      </form>
+
       <form id="offer-form" novalidate>
+        <p class="step">Relis et corrige avant d'enregistrer.</p>
         <label>Entreprise
           <input name="company" maxlength="200" required autocomplete="off">
         </label>
@@ -94,6 +106,7 @@
             <div class="row">
               <label>Date de début
                 <input name="start_date" type="date">
+                <span id="start-date-read" class="hint"></span>
               </label>
               <label>Durée
                 <input name="duration" maxlength="100" placeholder="6 mois" autocomplete="off">
@@ -107,7 +120,7 @@
             </label>
           </div>
         </details>
-        <button>Ajouter l'offre</button>
+        <button>Enregistrer</button>
         <p id="message" role="status"></p>
       </form>
     </section>

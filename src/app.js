@@ -2,16 +2,50 @@ import { readFile } from 'node:fs/promises';
 import Fastify from 'fastify';
 import { dedupKey } from './dedup.js';
 
+export const STATUSES = {
+  a_postuler: 'À postuler',
+  postule: 'Postulé',
+  entretien: 'Entretien',
+  refuse: 'Refusé',
+  accepte: 'Accepté',
+};
+
+const text = (maxLength) => ({ type: 'string', maxLength, default: '' });
+const date = { type: 'string', format: 'date' };
+const status = { type: 'string', enum: Object.keys(STATUSES) };
+
 const offerSchema = {
   type: 'object',
   required: ['company', 'title'],
   properties: {
     company: { type: 'string', maxLength: 200 },
     title: { type: 'string', maxLength: 200 },
-    city: { type: 'string', maxLength: 200, default: '' },
+    city: text(200),
     url: { type: 'string', maxLength: 2000, pattern: '^https?://' },
+    missions: text(5000),
+    technologies: text(1000),
+    tools: text(1000),
+    start_date: date,
+    duration: text(100),
+    notes: text(5000),
+    status: { ...status, default: 'a_postuler' },
+    applied_at: date,
   },
 };
+
+const statusSchema = {
+  params: {
+    type: 'object',
+    properties: { id: { type: 'integer', minimum: 1, maximum: 2147483647 } },
+  },
+  body: { type: 'object', required: ['status'], properties: { status } },
+};
+
+const COLUMNS = `id, company, title, city, url, missions, technologies, tools,
+  start_date, duration, notes, status, applied_at, created_at`;
+
+// Date du jour en France, même si le serveur tourne en UTC.
+const TODAY = "(now() AT TIME ZONE 'Europe/Paris')::date";
 
 const pageFiles = {
   '/': ['index.html', 'text/html; charset=utf-8'],
@@ -35,7 +69,8 @@ export function buildApp(db, options = {}) {
   app.get('/health', async () => ({ status: 'ok' }));
 
   app.post('/offers', { schema: { body: offerSchema } }, async (request, reply) => {
-    const { company, title, city, url } = request.body;
+    const offer = request.body;
+    const { company, title, city } = offer;
 
     const key = dedupKey({ company, title, city });
     if (!key) {
@@ -43,11 +78,18 @@ export function buildApp(db, options = {}) {
     }
 
     const { rows } = await db.query(
-      `INSERT INTO offers (company, title, city, url, dedup_key)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO offers (company, title, city, url, missions, technologies, tools,
+                           start_date, duration, notes, status, applied_at, dedup_key)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text,
+               CASE WHEN $11::text = 'postule' THEN COALESCE($12, ${TODAY}) ELSE $12 END, $13)
        ON CONFLICT (dedup_key) DO NOTHING
-       RETURNING id, company, title, city, url, created_at`,
-      [company.trim(), title.trim(), city.trim(), url, key],
+       RETURNING ${COLUMNS}`,
+      [
+        company.trim(), title.trim(), city.trim(), offer.url,
+        offer.missions.trim(), offer.technologies.trim(), offer.tools.trim(),
+        offer.start_date, offer.duration.trim(), offer.notes.trim(),
+        offer.status, offer.applied_at, key,
+      ],
     );
     if (rows.length === 0) {
       return reply.code(409).send(new Error('Cette offre existe déjà.'));
@@ -57,10 +99,25 @@ export function buildApp(db, options = {}) {
   });
 
   app.get('/offers', async () => {
-    const { rows } = await db.query(
-      'SELECT id, company, title, city, url, created_at FROM offers ORDER BY id DESC',
-    );
+    const { rows } = await db.query(`SELECT ${COLUMNS} FROM offers ORDER BY id DESC`);
     return rows;
+  });
+
+  // Passer à « postulé » remplit la date de candidature si elle est vide.
+  app.patch('/offers/:id/status', { schema: statusSchema }, async (request, reply) => {
+    const { rows } = await db.query(
+      `UPDATE offers
+       SET status = $2::text,
+           applied_at = CASE WHEN $2::text = 'postule' THEN COALESCE(applied_at, ${TODAY})
+                             ELSE applied_at END
+       WHERE id = $1
+       RETURNING ${COLUMNS}`,
+      [request.params.id, request.body.status],
+    );
+    if (rows.length === 0) {
+      return reply.code(404).send(new Error("Cette offre n'existe pas."));
+    }
+    return rows[0];
   });
 
   return app;

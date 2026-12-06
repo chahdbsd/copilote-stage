@@ -1,29 +1,21 @@
 import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { buildApp } from '../src/app.js';
-import { createPool } from '../src/db.js';
+import { createTempDatabase } from './helpers/temp-db.js';
 
-// Base temporaire, créée puis supprimée à chaque lancement :
-// la base de développement n'est jamais utilisée.
-const testDatabase = `copilote_test_${randomBytes(6).toString('hex')}`;
-const admin = createPool('postgres');
-const db = createPool(testDatabase);
-const app = buildApp(db);
+let temp;
+let app;
 
 before(async () => {
-  await admin.query(`CREATE DATABASE ${testDatabase}`);
-  await db.query(await readFile(new URL('../db/init.sql', import.meta.url), 'utf8'));
+  temp = await createTempDatabase();
+  app = buildApp(temp.db);
 });
 
-beforeEach(() => db.query('TRUNCATE offers'));
+beforeEach(() => temp.db.query('TRUNCATE offers'));
 
 after(async () => {
   await app.close();
-  await db.end();
-  await admin.query(`DROP DATABASE IF EXISTS ${testDatabase}`);
-  await admin.end();
+  await temp.drop();
 });
 
 const post = (payload) => app.inject({ method: 'POST', url: '/offers', payload });
@@ -35,6 +27,36 @@ test('ajoute une offre (201), ville vide par défaut', async () => {
   assert.equal(res.statusCode, 201);
   assert.equal(res.json().company, 'Société Exemple');
   assert.equal(res.json().city, '');
+  assert.equal(res.json().status, 'a_postuler');
+  assert.equal(res.json().applied_at, null);
+});
+
+test('enregistre et relit les détails de suivi', async () => {
+  const details = {
+    company: 'Exemple',
+    title: 'Stage data',
+    missions: 'Tableaux de bord',
+    technologies: 'Python, SQL',
+    tools: 'Git',
+    start_date: '2027-03-01',
+    duration: '6 mois',
+    notes: 'Relancer en janvier',
+    status: 'entretien',
+    applied_at: '2026-11-20',
+  };
+  const res = await post(details);
+  assert.equal(res.statusCode, 201);
+
+  const [saved] = await list();
+  for (const [key, value] of Object.entries(details)) assert.equal(saved[key], value, key);
+});
+
+test('refuse une date ou un statut invalide (400)', async () => {
+  for (const extra of [{ start_date: '01/03/2027' }, { applied_at: '2026-13-01' }, { status: 'perdu' }]) {
+    const res = await post({ company: 'Exemple', title: 'Stage', ...extra });
+    assert.equal(res.statusCode, 400, JSON.stringify(extra));
+  }
+  assert.deepEqual(await list(), []);
 });
 
 test('refuse la même offre écrite autrement (409) et ne la liste qu\'une fois', async () => {

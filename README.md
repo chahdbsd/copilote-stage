@@ -1,6 +1,6 @@
 # Copilote de recherche de stage
 
-Page web et API pour enregistrer et lister des offres de stage.
+Page web et API pour enregistrer des offres de stage et suivre ses candidatures.
 
 ## Démarrer
 
@@ -45,5 +45,8 @@ Chaque fichier n'est appliqué qu'une fois (la liste est gardée dans la table
 
 - `GET /` : affiche la page web.
 - `GET /health` : vérifie que l'API répond.
-- `POST /offers` : ajoute une offre (`company`, `title`, et en option `city`, `url`).
+- `POST /offers` : ajoute une offre (`company`, `title`, et en option `city`, `url`,
+  `missions`, `technologies`, `tools`, `start_date`, `duration`, `notes`, `status`, `applied_at`).
 - `GET /offers` : liste les offres, de la plus récente à la plus ancienne.
+- `PATCH /offers/:id/status` : change le statut (`a_postuler`, `postule`, `entretien`,
+  `refuse`, `accepte`). Passer à `postule` remplit la date de candidature si elle est vide.

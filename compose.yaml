@@ -23,6 +23,9 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
+      # Facultatifs : sans clé, seule l'analyse par IA est indisponible.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

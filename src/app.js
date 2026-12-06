@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import Fastify from 'fastify';
 import { dedupKey } from './dedup.js';
+import { createExtractor, ExtractionError, MAX_TEXT_LENGTH } from './extract.js';
 import { buildXlsx } from './xlsx.js';
 
 export const STATUSES = {
@@ -42,6 +43,17 @@ const statusSchema = {
   body: { type: 'object', required: ['status'], properties: { status } },
 };
 
+const analyzeSchema = {
+  body: {
+    type: 'object',
+    required: ['text'],
+    properties: {
+      text: { type: 'string' },
+      url: { type: 'string', maxLength: 2000, pattern: '^https?://' },
+    },
+  },
+};
+
 const COLUMNS = `id, company, title, city, url, missions, technologies, tools,
   start_date, duration, notes, status, applied_at, created_at`;
 
@@ -75,8 +87,10 @@ const pageFiles = {
   '/stats.js': ['stats.js', 'text/javascript; charset=utf-8'],
 };
 
-export function buildApp(db, options = {}) {
+// services.extractOffer : l'extraction par IA (un faux modèle dans les tests).
+export function buildApp(db, options = {}, services = {}) {
   const app = Fastify(options);
+  const extractOffer = services.extractOffer ?? createExtractor();
 
   for (const [path, [file, type]] of Object.entries(pageFiles)) {
     app.get(path, async (request, reply) => {
@@ -121,6 +135,29 @@ export function buildApp(db, options = {}) {
   app.get('/offers', async () => {
     const { rows } = await db.query(`SELECT ${COLUMNS} FROM offers ORDER BY id DESC`);
     return rows;
+  });
+
+  // Lit une annonce collée et renvoie les champs trouvés. N'enregistre rien.
+  app.post('/offers/analyze', { schema: analyzeSchema }, async (request, reply) => {
+    const text = request.body.text.trim();
+    if (!text) {
+      return reply.code(400).send(new Error("Colle le texte de l'annonce avant de lancer l'analyse."));
+    }
+    if (text.length > MAX_TEXT_LENGTH) {
+      return reply.code(400).send(new Error(
+        `L'annonce est trop longue (${text.length} caractères, ${MAX_TEXT_LENGTH} au maximum). Garde seulement la description du poste.`,
+      ));
+    }
+
+    try {
+      const fields = await extractOffer(text);
+      return { ...fields, url: request.body.url ?? '' };
+    } catch (err) {
+      if (!(err instanceof ExtractionError)) throw err;
+      // Ni le texte de l'annonce ni la clé ne vont dans les journaux.
+      request.log.warn({ statusCode: err.statusCode }, 'analyse impossible');
+      return reply.code(err.statusCode).send({ statusCode: err.statusCode, message: err.message });
+    }
   });
 
   // Passer à « postulé » remplit la date de candidature si elle est vide.

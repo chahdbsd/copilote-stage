@@ -54,6 +54,8 @@ Chaque fichier n'est appliqué qu'une fois (la liste est gardée dans la table
 - `GET /health` : vérifie que l'API répond.
 - `POST /offers` : ajoute une offre (`company`, `title`, et en option `city`, `url`,
   `missions`, `technologies`, `tools`, `start_date`, `duration`, `notes`, `status`, `applied_at`).
+- `POST /offers/analyze` : lit le texte d'une annonce (`text`, et en option `url`) avec l'IA
+  et renvoie les champs trouvés, « non précisé » sinon. N'enregistre rien.
 - `GET /offers` : liste les offres, de la plus récente à la plus ancienne.
 - `PATCH /offers/:id/status` : change le statut (`a_postuler`, `postule`, `entretien`,
   `refuse`, `accepte`). Passer à `postule` remplit la date de candidature si elle est vide.

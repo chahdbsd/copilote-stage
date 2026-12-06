@@ -1,9 +1,14 @@
 import { buildApp } from './app.js';
 import { createPool } from './db.js';
+import { createExtractor } from './extract.js';
 import { migrate } from './migrate.js';
 
 const db = createPool();
-const app = buildApp(db, { logger: true });
+const extractOffer = createExtractor({
+  apiKey: process.env.ANTHROPIC_API_KEY,
+  model: process.env.ANTHROPIC_MODEL,
+});
+const app = buildApp(db, { logger: true }, { extractOffer });
 // Sans cet écouteur, une coupure de la base arrêterait l'API.
 db.on('error', (err) => app.log.error(err));
 

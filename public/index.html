@@ -70,6 +70,43 @@
         <label>Lien <span class="hint">facultatif</span>
           <input name="url" type="url" maxlength="2000" placeholder="https://" autocomplete="off">
         </label>
+        <label>Statut
+          <select name="status">
+            <option value="a_postuler">À postuler</option>
+            <option value="postule">Postulé</option>
+            <option value="entretien">Entretien</option>
+            <option value="refuse">Refusé</option>
+            <option value="accepte">Accepté</option>
+          </select>
+        </label>
+        <details>
+          <summary>Détails <span class="hint">facultatif</span></summary>
+          <div class="details-fields">
+            <label>Missions
+              <textarea name="missions" maxlength="5000" rows="3"></textarea>
+            </label>
+            <label>Technologies
+              <input name="technologies" maxlength="1000" placeholder="React, Node…" autocomplete="off">
+            </label>
+            <label>Outils
+              <input name="tools" maxlength="1000" placeholder="Git, Figma…" autocomplete="off">
+            </label>
+            <div class="row">
+              <label>Date de début
+                <input name="start_date" type="date">
+              </label>
+              <label>Durée
+                <input name="duration" maxlength="100" placeholder="6 mois" autocomplete="off">
+              </label>
+            </div>
+            <label>Date de candidature <span class="hint">remplie toute seule au statut « Postulé »</span>
+              <input name="applied_at" type="date">
+            </label>
+            <label>Notes
+              <textarea name="notes" maxlength="5000" rows="3"></textarea>
+            </label>
+          </div>
+        </details>
         <button>Ajouter l'offre</button>
         <p id="message" role="status"></p>
       </form>

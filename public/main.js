@@ -21,6 +21,20 @@ function element(tag, text, className = '') {
   return node;
 }
 
+const STATUSES = {
+  a_postuler: 'À postuler',
+  postule: 'Postulé',
+  entretien: 'Entretien',
+  refuse: 'Refusé',
+  accepte: 'Accepté',
+};
+
+// « 2026-12-06 » → « 6 décembre 2026 », sans décalage de fuseau horaire.
+function formatDay(isoDate) {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('fr-FR', { dateStyle: 'long' });
+}
+
 function isWebLink(url) {
   return URL.canParse(url) && ['http:', 'https:'].includes(new URL(url).protocol);
 }
@@ -30,11 +44,33 @@ function offerItem(offer) {
   item.dataset.color = offer.id % 4;
   const place = offer.city ? `${offer.company}, ${offer.city}` : offer.company;
   const date = new Date(offer.created_at).toLocaleDateString('fr-FR', { dateStyle: 'long' });
+  item.dataset.id = offer.id;
   item.append(
     element('h3', offer.title),
     element('p', place),
     element('p', `Ajoutée le ${date}`, 'date'),
+    statusPicker(offer),
   );
+
+  const facts = [
+    ['Candidature', offer.applied_at && formatDay(offer.applied_at)],
+    ['Début', offer.start_date && formatDay(offer.start_date)],
+    ['Durée', offer.duration],
+    ['Missions', offer.missions],
+    ['Technologies', offer.technologies],
+    ['Outils', offer.tools],
+    ['Notes', offer.notes],
+  ].filter(([, value]) => value);
+  if (facts.length) {
+    const list = document.createElement('dl');
+    list.className = 'facts';
+    for (const [term, value] of facts) {
+      const row = document.createElement('div');
+      row.append(element('dt', term), element('dd', value));
+      list.append(row);
+    }
+    item.append(list);
+  }
 
   if (isWebLink(offer.url)) {
     const link = element('a', "Voir l'offre");
@@ -44,6 +80,43 @@ function offerItem(offer) {
     item.append(link);
   }
   return item;
+}
+
+function statusPicker(offer) {
+  const label = element('label', 'Statut', 'status');
+  const select = document.createElement('select');
+  select.dataset.status = offer.status;
+  for (const [value, text] of Object.entries(STATUSES)) {
+    const option = element('option', text);
+    option.value = value;
+    option.selected = value === offer.status;
+    select.append(option);
+  }
+  select.addEventListener('change', () => changeStatus(offer, select));
+  label.append(select);
+  return label;
+}
+
+async function changeStatus(offer, select) {
+  select.disabled = true;
+  try {
+    const response = await fetch(`/offers/${offer.id}/status`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ status: select.value }),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    // La carte est redessinée : la date de candidature a pu être remplie.
+    const card = offerItem(await response.json());
+    select.closest('li').replaceWith(card);
+    card.querySelector('select').focus();
+  } catch {
+    select.value = offer.status;
+    select.disabled = false;
+    const item = select.closest('li');
+    item.querySelector('.status-error')?.remove();
+    item.append(element('p', "Le statut n'a pas pu être enregistré. Réessaie.", 'status-error'));
+  }
 }
 
 function svgElement(tag, attributes, text = '') {
@@ -113,7 +186,10 @@ async function loadOffers() {
 async function addOffer() {
   const offer = Object.fromEntries(new FormData(form));
   offer.url = offer.url.trim();
-  if (!offer.url) delete offer.url;
+  // Un champ facultatif laissé vide n'est pas envoyé.
+  for (const key of ['url', 'start_date', 'applied_at']) {
+    if (!offer[key]) delete offer[key];
+  }
 
   const response = await fetch('/offers', {
     method: 'POST',

@@ -211,3 +211,33 @@ button:disabled { opacity: 0.6; cursor: wait; }
   #offers li { transition: none; }
   #offers li:hover { transform: none; }
 }
+
+/* Suivi des candidatures */
+select, textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.65rem 0.8rem;
+  background: var(--page);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 400;
+}
+
+textarea { resize: vertical; }
+
+details { border: 1px dashed var(--line); border-radius: 14px; padding: 0.6rem 0.9rem; }
+summary { cursor: pointer; font-weight: 650; }
+.details-fields { display: grid; gap: 1rem; margin-top: 0.9rem; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; }
+
+#offers .status { display: block; margin-top: 0.75rem; font-size: 0.875rem; }
+#offers .status select { padding: 0.45rem 0.6rem; background: var(--surface); font-weight: 600; }
+#offers .status-error { margin-top: 0.5rem; color: var(--error); font-size: 0.875rem; font-weight: 600; }
+
+.facts { display: grid; gap: 0.35rem; margin-top: 0.75rem; font-size: 0.875rem; }
+.facts dt { display: inline; font-weight: 700; }
+.facts dt::after { content: " : "; }
+.facts dd { display: inline; white-space: pre-line; }

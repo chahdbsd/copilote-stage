@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import Fastify from 'fastify';
 import { dedupKey } from './dedup.js';
+import { buildXlsx } from './xlsx.js';
 
 export const STATUSES = {
   a_postuler: 'À postuler',
@@ -46,6 +47,25 @@ const COLUMNS = `id, company, title, city, url, missions, technologies, tools,
 
 // Date du jour en France, même si le serveur tourne en UTC.
 const TODAY = "(now() AT TIME ZONE 'Europe/Paris')::date";
+
+// Jour (AAAA-MM-JJ) à Paris d'un horodatage.
+const parisDay = (moment) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(moment);
+
+const exportColumns = [
+  { title: 'Entreprise', key: 'company', width: 24 },
+  { title: 'Intitulé', key: 'title', width: 32 },
+  { title: 'Ville', key: 'city' },
+  { title: 'Statut', key: 'status', label: (value) => STATUSES[value], width: 12 },
+  { title: 'Date de candidature', key: 'applied_at', kind: 'date', width: 14 },
+  { title: 'Date de début', key: 'start_date', kind: 'date', width: 14 },
+  { title: 'Durée', key: 'duration', width: 12 },
+  { title: 'Missions', key: 'missions', width: 40 },
+  { title: 'Technologies', key: 'technologies', width: 24 },
+  { title: 'Outils', key: 'tools', width: 24 },
+  { title: 'Notes', key: 'notes', width: 40 },
+  { title: 'Lien', key: 'url', width: 40 },
+  { title: 'Ajoutée le', key: 'created_at', kind: 'date', width: 14, label: parisDay },
+];
 
 const pageFiles = {
   '/': ['index.html', 'text/html; charset=utf-8'],
@@ -118,6 +138,21 @@ export function buildApp(db, options = {}) {
       return reply.code(404).send(new Error("Cette offre n'existe pas."));
     }
     return rows[0];
+  });
+
+  app.get('/offers/export.xlsx', async (request, reply) => {
+    const { rows } = await db.query(`SELECT ${COLUMNS} FROM offers ORDER BY id DESC`);
+    const file = buildXlsx(
+      'Offres',
+      exportColumns,
+      rows.map((offer) => exportColumns.map(({ key, label }) => (
+        label && offer[key] !== null ? label(offer[key]) : offer[key]
+      ))),
+    );
+    return reply
+      .type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+      .header('content-disposition', 'attachment; filename="offres-de-stage.xlsx"')
+      .send(file);
   });
 
   return app;

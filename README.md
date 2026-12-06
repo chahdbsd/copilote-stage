@@ -1,6 +1,6 @@
 # Copilote de recherche de stage
 
-Page web et API pour enregistrer des offres de stage et suivre ses candidatures.
+Page web et API pour enregistrer des offres de stage, suivre ses candidatures et les exporter vers Excel.
 
 ## Démarrer
 
@@ -50,3 +50,5 @@ Chaque fichier n'est appliqué qu'une fois (la liste est gardée dans la table
 - `GET /offers` : liste les offres, de la plus récente à la plus ancienne.
 - `PATCH /offers/:id/status` : change le statut (`a_postuler`, `postule`, `entretien`,
   `refuse`, `accepte`). Passer à `postule` remplit la date de candidature si elle est vide.
+- `GET /offers/export.xlsx` : télécharge toutes les offres dans un fichier Excel.
+  Les valeurs qui commencent par `=`, `+`, `-` ou `@` y restent du texte, jamais des formules.

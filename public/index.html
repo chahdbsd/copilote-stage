@@ -119,7 +119,13 @@
     </section>
 
     <section id="offres" aria-labelledby="list-title">
-      <h2 id="list-title">Mes offres</h2>
+      <div class="list-head">
+        <h2 id="list-title">Mes offres</h2>
+        <a class="export" href="/offers/export.xlsx" download>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 3h2v8l3-3 1.4 1.4L10 14.8 4.6 9.4 6 8l3 3zM4 15h12v2H4z"/></svg>
+          Exporter en Excel
+        </a>
+      </div>
       <p id="list-info" class="card">Chargement…</p>
       <ul id="offers"></ul>
     </section>

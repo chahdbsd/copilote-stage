@@ -233,6 +233,32 @@ summary { cursor: pointer; font-weight: 650; }
 .details-fields { display: grid; gap: 1rem; margin-top: 0.9rem; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; }
 
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.list-head h2 { margin: 0; }
+
+.export {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  background: var(--menu);
+  color: #fff;
+  border-radius: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.export:hover { background: var(--menu-hover); }
+.export svg { width: 1.1rem; height: 1.1rem; fill: var(--banner); }
+
 #offers .status { display: block; margin-top: 0.75rem; font-size: 0.875rem; }
 #offers .status select { padding: 0.45rem 0.6rem; background: var(--surface); font-weight: 600; }
 #offers .status-error { margin-top: 0.5rem; color: var(--error); font-size: 0.875rem; font-weight: 600; }

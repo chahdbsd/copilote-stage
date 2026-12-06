@@ -1,5 +1,6 @@
 import { buildApp } from './app.js';
 import { createPool } from './db.js';
+import { migrate } from './migrate.js';
 
 const db = createPool();
 const app = buildApp(db, { logger: true });
@@ -7,6 +8,9 @@ const app = buildApp(db, { logger: true });
 db.on('error', (err) => app.log.error(err));
 
 try {
+  // Met la base à jour (ajoute ce qui manque, n'efface rien) avant d'accepter des requêtes.
+  const applied = await migrate(db);
+  if (applied.length) app.log.info(`Migrations appliquées : ${applied.join(', ')}`);
   await app.listen({
     host: process.env.API_HOST ?? 'localhost',
     port: Number(process.env.PORT ?? 3000),

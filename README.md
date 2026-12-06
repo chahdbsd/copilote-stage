@@ -29,6 +29,18 @@ npm start
 
 Les tests utilisent une base temporaire, supprimée à la fin.
 
+## Mettre la base à jour
+
+Les changements de structure sont dans `db/migrations/`. L'API les applique
+à son démarrage ; on peut aussi les lancer à la main :
+
+```sh
+npm run migrate
+```
+
+Chaque fichier n'est appliqué qu'une fois (la liste est gardée dans la table
+`schema_migrations`) et les données existantes sont conservées.
+
 ## Routes
 
 - `GET /` : affiche la page web.

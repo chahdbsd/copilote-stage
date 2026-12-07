@@ -71,7 +71,7 @@ const exportColumns = [
   { title: 'Date de candidature', key: 'applied_at', kind: 'date', width: 14 },
   { title: 'Date de début', key: 'start_date', kind: 'date', width: 14 },
   { title: 'Durée', key: 'duration', width: 12 },
-  { title: 'Missions', key: 'missions', width: 40 },
+  { title: 'Missions', key: 'missions', width: 40, wrap: true },
   { title: 'Technologies', key: 'technologies', width: 24 },
   { title: 'Outils', key: 'tools', width: 24 },
   { title: 'Notes', key: 'notes', width: 40 },
@@ -85,6 +85,7 @@ const pageFiles = {
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/main.js': ['main.js', 'text/javascript; charset=utf-8'],
   '/stats.js': ['stats.js', 'text/javascript; charset=utf-8'],
+  '/missions.js': ['missions.js', 'text/javascript; charset=utf-8'],
 };
 
 // services.extractOffer : l'extraction par IA (un faux modèle dans les tests).

@@ -1,3 +1,4 @@
+import { missionItems } from '/missions.js';
 import { summarize } from '/stats.js';
 
 const form = document.querySelector('#offer-form');
@@ -79,7 +80,7 @@ function offerItem(offer) {
     list.className = 'facts';
     for (const [term, value] of facts) {
       const row = document.createElement('div');
-      row.append(element('dt', term), element('dd', value));
+      row.append(element('dt', term), term === 'Missions' ? missionsValue(value) : element('dd', value));
       list.append(row);
     }
     item.append(list);
@@ -93,6 +94,18 @@ function offerItem(offer) {
     item.append(link);
   }
   return item;
+}
+
+// Une mission par ligne « - … » : une liste à puces. Sinon (ancien paragraphe),
+// le texte s'affiche tel quel.
+function missionsValue(text) {
+  const items = missionItems(text);
+  if (!items) return element('dd', text);
+  const value = element('dd', '', 'missions');
+  const bullets = document.createElement('ul');
+  for (const item of items) bullets.append(element('li', item));
+  value.append(bullets);
+  return value;
 }
 
 function statusPicker(offer) {

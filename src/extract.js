@@ -49,7 +49,10 @@ const FIELDS = {
     description: 'Date de début : AAAA-MM-JJ si le jour, le mois et l\'année sont écrits, sinon telle qu\'écrite (ex. « mars 2027 »)',
   },
   duration: { max: 100, description: 'Durée du stage, telle qu\'écrite (ex. « 6 mois »)' },
-  missions: { max: 5000, description: 'Missions principales, résumées fidèlement en quelques phrases' },
+  missions: {
+    max: 5000,
+    description: "Missions tirées de l'annonce, une par ligne : chaque ligne est courte et commence par « - »",
+  },
   technologies: { max: 1000, description: 'Langages et technologies cités, séparés par des virgules' },
   tools: { max: 1000, description: 'Logiciels et outils cités, séparés par des virgules' },
 };
@@ -70,6 +73,7 @@ N'invente rien et ne devine rien : chaque valeur doit venir du texte de l'annonc
 Si une information n'est pas écrite dans l'annonce, la valeur est exactement « ${NOT_SPECIFIED} ».
 Écris les noms (entreprise, ville, technologies, outils) comme dans l'annonce.
 L'intitulé du poste doit être recopié mot pour mot depuis l'annonce. Si aucun intitulé n'est écrit, ne le déduis pas des missions : la valeur est « ${NOT_SPECIFIED} ».
+Les missions sont écrites une par ligne, en lignes courtes qui commencent chacune par « - », et viennent toutes du texte de l'annonce.
 Réponds uniquement avec un objet JSON qui contient les champs : ${Object.keys(FIELDS).join(', ')}.`;
 
 // Erreur dont le message peut être montré tel quel à l'utilisateur.

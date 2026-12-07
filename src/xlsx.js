@@ -4,7 +4,8 @@ import { crc32, deflateRawSync } from 'node:zlib';
 
 // Styles des cellules (ordre de cellXfs dans styles.xml).
 // Les dates s'affichent en jj/mm/aaaa, quelle que soit la langue d'Excel.
-const STYLE = { text: 0, forcedText: 1, date: 2, header: 3 };
+// Les styles 4 et 5 renvoient le texte à la ligne (missions sur plusieurs lignes).
+const STYLE = { text: 0, forcedText: 1, date: 2, header: 3, wrappedText: 4, wrappedForcedText: 5 };
 
 // Excel lit une saisie qui commence par l'un de ces caractères comme une formule.
 const FORMULA_START = /^[=+\-@\t\r]/;
@@ -16,11 +17,13 @@ const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
 <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="4">
+<cellXfs count="6">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" quotePrefix="1"/>
 <xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1" quotePrefix="1"><alignment vertical="top" wrapText="1"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -49,7 +52,7 @@ function excelDate(isoDate) {
   return (Date.UTC(year, month - 1, day) - Date.UTC(1899, 11, 30)) / 86_400_000;
 }
 
-function cell(ref, value, kind) {
+function cell(ref, value, kind, wrap = false) {
   if (value === null || value === undefined || value === '') return '';
   if (kind === 'date') return `<c r="${ref}" s="${STYLE.date}"><v>${excelDate(value)}</v></c>`;
 
@@ -57,16 +60,19 @@ function cell(ref, value, kind) {
   // Le texte est écrit comme texte (inlineStr) : jamais comme formule.
   // quotePrefix garde la cellule en texte même si on la modifie dans Excel,
   // sans afficher d'apostrophe.
-  let style = FORMULA_START.test(text) ? STYLE.forcedText : STYLE.text;
+  const forced = FORMULA_START.test(text);
+  let style = forced ? STYLE.forcedText : STYLE.text;
+  if (wrap) style = forced ? STYLE.wrappedForcedText : STYLE.wrappedText;
   if (kind === 'header') style = STYLE.header;
   return `<c r="${ref}" t="inlineStr" s="${style}"><is><t xml:space="preserve">${escapeXml(text)}</t></is></c>`;
 }
 
-// columns : [{ title, kind? ('text' ou 'date') }] ; rows : tableaux de valeurs.
+// columns : [{ title, kind? ('text' ou 'date'), wrap? (texte renvoyé à la ligne) }] ;
+// rows : tableaux de valeurs.
 function sheetXml(columns, rows) {
   const lines = [
     columns.map((column, i) => cell(`${columnName(i)}1`, column.title, 'header')),
-    ...rows.map((row, r) => row.map((value, i) => cell(`${columnName(i)}${r + 2}`, value, columns[i].kind))),
+    ...rows.map((row, r) => row.map((value, i) => cell(`${columnName(i)}${r + 2}`, value, columns[i].kind, columns[i].wrap))),
   ];
   const width = columns.map((column, i) => `<col min="${i + 1}" max="${i + 1}" width="${column.width ?? 18}" customWidth="1"/>`);
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

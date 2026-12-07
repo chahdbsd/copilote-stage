@@ -106,6 +106,18 @@ Missions : créer des tableaux de bord avec React.`;
   assert.equal(kept.title, 'STAGIAIRE DEVELOPPEUR WEB');
 });
 
+test('les missions sont des lignes courtes à tirets, tirées de l\'annonce', async () => {
+  const missions = '- Créer des tableaux de bord\n- Présenter les résultats';
+  const client = fakeAnthropic(reply({ ...complete, missions }));
+  const fields = await extractorWith(client)(annonce);
+  assert.equal(fields.missions, missions);
+
+  const { system, output_config: { format } } = client.calls[0].params;
+  assert.match(system, /missions sont écrites une par ligne, en lignes courtes qui commencent chacune par « - », et viennent toutes du texte de l'annonce/);
+  assert.match(system, /N'invente rien/);
+  assert.match(format.schema.properties.missions.description, /une par ligne.*commence par « - »/);
+});
+
 test('reconnaît les noms écrits autrement (majuscules, accents)', async () => {
   const client = fakeAnthropic(reply({ ...complete, company: 'SOCIETE EXEMPLE', city: 'orleans' }));
   const fields = await extractorWith(client)(annonce);

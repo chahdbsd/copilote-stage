@@ -45,8 +45,8 @@ async function exportRows() {
   // Aucune formule dans tout le fichier.
   assert.doesNotMatch(sheet, /<f[ >]/);
 
-  return [...sheet.matchAll(/<row r="\d+">(.*?)<\/row>/g)].map(([, row]) => Object.fromEntries(
-    [...row.matchAll(/<c r="([A-Z]+)\d+"(?: t="(\w+)")? s="(\d)">(?:<is><t xml:space="preserve">(.*?)<\/t><\/is>|<v>(.*?)<\/v>)<\/c>/g)]
+  return [...sheet.matchAll(/<row r="\d+">(.*?)<\/row>/gs)].map(([, row]) => Object.fromEntries(
+    [...row.matchAll(/<c r="([A-Z]+)\d+"(?: t="(\w+)")? s="(\d)">(?:<is><t xml:space="preserve">(.*?)<\/t><\/is>|<v>(.*?)<\/v>)<\/c>/gs)]
       .map(([, column, type, style, text, number]) => [column, {
         value: text !== undefined ? decode(text) : Number(number),
         type,
@@ -117,6 +117,36 @@ test('le style 1 est bien le format texte avec quotePrefix', async () => {
   assert.match(xfs[1], /quotePrefix="1"/);
   assert.match(xfs[2], /numFmtId="164"/);
   assert.match(styles, /<numFmt numFmtId="164" formatCode="dd\/mm\/yyyy"\/>/);
+});
+
+test('les missions restent une cellule, renvoyée à la ligne, toujours protégée', async () => {
+  await addOffer({ company: 'Liste', title: 'Stage', missions: '- Créer des tableaux de bord\n- Écrire les tests' });
+  await addOffer({ company: 'Paragraphe', title: 'Stage', missions: 'Créer des tableaux de bord.\nÉcrire les tests.' });
+  await addOffer({ company: 'Formule', title: 'Stage', missions: '=HYPERLINK("http://evil.test")\n- Écrire les tests' });
+
+  const [, ...rows] = await exportRows();
+  const byCompany = Object.fromEntries(rows.map((row) => [row.A.value, row]));
+  // Une seule cellule, retours à la ligne gardés. Le tiret de début reste du
+  // texte (style 5 : texte forcé + renvoi à la ligne), comme toute valeur à risque.
+  assert.deepEqual(byCompany.Liste.H, {
+    value: '- Créer des tableaux de bord\n- Écrire les tests', type: 'inlineStr', style: 5,
+  });
+  assert.deepEqual(byCompany.Paragraphe.H, {
+    value: 'Créer des tableaux de bord.\nÉcrire les tests.', type: 'inlineStr', style: 4,
+  });
+  assert.equal(byCompany.Formule.H.style, 5);
+  // Les autres colonnes ne changent pas de style.
+  assert.equal(byCompany.Liste.A.style, 0);
+
+  const styles = unzip((await app.inject('/offers/export.xlsx')).rawPayload)['xl/styles.xml'];
+  const cellXfs = styles.match(/<cellXfs count="6">(.*?)<\/cellXfs>/s)[1];
+  const xfs = [...cellXfs.matchAll(/<xf [^>]*(?:\/>|>.*?<\/xf>)/g)].map(([xf]) => xf);
+  assert.equal(xfs.length, 6);
+  assert.match(xfs[4], /wrapText="1"/);
+  assert.doesNotMatch(xfs[4], /quotePrefix/);
+  assert.match(xfs[5], /wrapText="1"/);
+  assert.match(xfs[5], /numFmtId="49"/);
+  assert.match(xfs[5], /quotePrefix="1"/);
 });
 
 test('exporte un fichier valide même sans aucune offre', async () => {

@@ -21,7 +21,7 @@ test('sert la page et ses fichiers', async () => {
   // Le lien d'export interroge la base : il est testé dans export.test.js.
   assert.match(page.body, /<a class="export" href="\/offers\/export\.xlsx" download>/);
   paths.splice(paths.findIndex(([, path]) => path === '/offers/export.xlsx'), 1);
-  assert.equal(paths.length, 4);
+  assert.equal(paths.length, 5);
   for (const [, path] of paths) {
     assert.equal((await app.inject(path)).statusCode, 200, path);
   }
@@ -52,4 +52,23 @@ test('les cartes n\'affichent plus la date d\'ajout, mais gardent la candidature
   const page = (await app.inject('/')).body;
   assert.match(page, /<dt>Ajoutées cette semaine<\/dt><dd data-stat="thisWeek">/);
   assert.match((await app.inject('/stats.js')).body, /offer\.created_at/);
+});
+
+test('les missions à tirets s\'affichent en liste, un ancien paragraphe tel quel', async () => {
+  const script = (await app.inject('/main.js')).body;
+  assert.ok(script.includes("import { missionItems } from '/missions.js';"));
+  assert.ok(script.includes("term === 'Missions' ? missionsValue(value)"));
+  // Une liste <ul> avec une puce <li> par mission, écrite avec textContent.
+  assert.ok(script.includes("document.createElement('ul')"));
+  assert.ok(script.includes("bullets.append(element('li', item))"));
+  // Sans liste (ancien paragraphe), le texte est affiché tel quel.
+  assert.ok(script.includes("if (!items) return element('dd', text);"));
+
+  const module = await app.inject('/missions.js');
+  assert.equal(module.statusCode, 200);
+  assert.match(module.headers['content-type'], /^text\/javascript/);
+
+  // Le formulaire garde un champ texte où les lignes à tirets restent modifiables.
+  const page = (await app.inject('/')).body;
+  assert.ok(page.includes('<textarea name="missions" maxlength="5000" rows="5" placeholder="- une mission par ligne"></textarea>'));
 });

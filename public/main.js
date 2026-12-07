@@ -58,12 +58,10 @@ function offerItem(offer) {
   const item = document.createElement('li');
   item.dataset.color = offer.id % 4;
   const place = offer.city ? `${offer.company}, ${offer.city}` : offer.company;
-  const date = new Date(offer.created_at).toLocaleDateString('fr-FR', { dateStyle: 'long' });
   item.dataset.id = offer.id;
   item.append(
     element('h3', offer.title),
     element('p', place),
-    element('p', `Ajoutée le ${date}`, 'date'),
     statusPicker(offer),
   );
 

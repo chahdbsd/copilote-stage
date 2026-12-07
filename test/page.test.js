@@ -41,3 +41,15 @@ test('refuse un lien qui n\'est ni http ni https (400)', async () => {
     assert.equal(res.statusCode, 400, url);
   }
 });
+
+test('les cartes n\'affichent plus la date d\'ajout, mais gardent la candidature et la semaine', async () => {
+  const script = (await app.inject('/main.js')).body;
+  assert.doesNotMatch(script, /Ajoutée le/);
+  assert.doesNotMatch(script, /created_at/);
+  assert.match(script, /\['Candidature', offer\.applied_at && formatDay\(offer\.applied_at\)\]/);
+
+  // « Ajoutées cette semaine » compte toujours avec la date de création en base.
+  const page = (await app.inject('/')).body;
+  assert.match(page, /<dt>Ajoutées cette semaine<\/dt><dd data-stat="thisWeek">/);
+  assert.match((await app.inject('/stats.js')).body, /offer\.created_at/);
+});

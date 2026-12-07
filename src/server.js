@@ -1,13 +1,11 @@
 import { buildApp } from './app.js';
 import { createPool } from './db.js';
-import { createExtractor } from './extract.js';
+import { createExtractorFromEnv } from './extract.js';
 import { migrate } from './migrate.js';
 
 const db = createPool();
-const extractOffer = createExtractor({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-  model: process.env.ANTHROPIC_MODEL,
-});
+// LLM_PROVIDER choisit le fournisseur ; sa clé et son modèle viennent de .env.
+const extractOffer = createExtractorFromEnv();
 const app = buildApp(db, { logger: true }, { extractOffer });
 // Sans cet écouteur, une coupure de la base arrêterait l'API.
 db.on('error', (err) => app.log.error(err));

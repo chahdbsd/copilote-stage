@@ -67,11 +67,11 @@ test('refuse un texte vide, trop long ou un lien invalide (400) sans appeler l\'
   assert.equal(calls, 0);
 });
 
-test('sans clé configurée : 503 avec un message clair', async () => {
-  const { app } = appWith(createExtractor({ apiKey: undefined }));
+test('sans clé configurée : 503 avec un message qui nomme le fournisseur', async () => {
+  const { app } = appWith(createExtractor({ provider: 'anthropic' }));
   const res = await analyze(app, { text: 'Annonce' });
   assert.equal(res.statusCode, 503);
-  assert.match(res.json().message, /ajoute ANTHROPIC_API_KEY dans le fichier \.env/);
+  assert.match(res.json().message, /fournisseur choisi est Anthropic.*Ajoute ANTHROPIC_API_KEY dans le fichier \.env/);
 });
 
 test('API indisponible ou trop lente : message clair, sans clé ni annonce dans les journaux', async () => {
@@ -82,7 +82,9 @@ test('API indisponible ou trop lente : message clair, sans clé ni annonce dans 
   ];
   for (const [error, status] of cases) {
     const client = { messages: { create: async () => { throw error; } } };
-    const { app, logs } = appWith(createExtractor({ apiKey: 'cle-factice-de-test', client }));
+    const { app, logs } = appWith(createExtractor({
+      provider: 'anthropic', apiKey: 'cle-factice-de-test', client, retryDelayMs: 0,
+    }));
 
     const res = await analyze(app, { text: 'Annonce confidentielle XYZ' });
     assert.equal(res.statusCode, status);

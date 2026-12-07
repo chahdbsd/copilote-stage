@@ -92,6 +92,20 @@ test('écarte une entreprise, une ville ou une technologie absente de l\'annonce
   assert.equal(fields.tools, NOT_SPECIFIED);
 });
 
+test('annonce sans titre : un intitulé inventé devient « non précisé »', async () => {
+  const sansTitre = `Société Exemple, Orléans. Tu rejoins l'équipe produit pendant 6 mois.
+Missions : créer des tableaux de bord avec React.`;
+  const client = fakeAnthropic(reply({ ...complete, title: 'Stagiaire développeur front-end' }));
+  const fields = await extractorWith(client)(sansTitre);
+  assert.equal(fields.title, NOT_SPECIFIED);
+  assert.equal(fields.company, 'Société Exemple');
+  assert.match(client.calls[0].params.system, /intitulé du poste doit être recopié mot pour mot/i);
+
+  // Un intitulé présent dans le texte, même écrit autrement, est gardé.
+  const kept = await extractorWith(fakeAnthropic(reply({ ...complete, title: 'STAGIAIRE DEVELOPPEUR WEB' })))(annonce);
+  assert.equal(kept.title, 'STAGIAIRE DEVELOPPEUR WEB');
+});
+
 test('reconnaît les noms écrits autrement (majuscules, accents)', async () => {
   const client = fakeAnthropic(reply({ ...complete, company: 'SOCIETE EXEMPLE', city: 'orleans' }));
   const fields = await extractorWith(client)(annonce);

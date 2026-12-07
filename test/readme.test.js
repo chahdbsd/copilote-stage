@@ -12,3 +12,12 @@ test('le README explique le profil, sans coordonnées, et ses routes', () => {
   assert.match(readme, /- `GET \/profile`/);
   assert.match(readme, /- `POST \/offers\/:id\/compare`/);
 });
+
+test('le README dit que la page peut modifier le profil, et comment', () => {
+  assert.match(readme, /Le profil peut maintenant être modifié par la page/);
+  assert.match(readme, /« ## Ajouté depuis les comparaisons »/);
+  assert.match(readme, /fichier temporaire\s+du même dossier, puis renommé/);
+  assert.match(readme, /monté en lecture-écriture/);
+  assert.doesNotMatch(readme, /lecture seule dans le conteneur/);
+  assert.match(readme, /- `POST \/profile\/skills`/);
+});

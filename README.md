@@ -56,9 +56,25 @@ fournisseur d'IA à chaque comparaison. Un profil qui contient une adresse e-mai
 un numéro de téléphone est refusé.
 
 `profil/profil.md` est ignoré par git et par Docker : il n'est jamais commité ni copié
-dans l'image. Le dossier `profil/` est monté en lecture seule dans le conteneur, et
-le profil est relu à chaque comparaison : une modification compte tout de suite.
+dans l'image. Le profil est relu à chaque comparaison : une modification compte tout de suite.
 Sans profil, le bouton « Comparer » est désactivé et la page explique comment le créer.
+
+### Compléter le profil depuis la page
+
+Le profil peut maintenant être modifié par la page. Dans la liste « Manque », le bouton
+« Je connais » ajoute le point à `profil/profil.md`, dans la rubrique
+« ## Ajouté depuis les comparaisons » (créée si elle manque), sous la forme « - Jira ».
+La page affiche alors « ajouté ✓ » ; relance « Comparer » pour voir le nouveau résultat.
+
+- Le reste du profil n'est jamais effacé : le fichier est écrit dans un fichier temporaire
+  du même dossier, puis renommé.
+- Un point déjà présent (sans tenir compte des majuscules, des accents ni du pluriel)
+  n'est pas ajouté une deuxième fois.
+- Un point vide, de plus de 60 caractères, sur plusieurs lignes, ou qui ressemble à une
+  adresse e-mail ou à un numéro de téléphone est refusé.
+
+Pour cela, le dossier `profil/` est monté en lecture-écriture dans le conteneur. C'est le
+seul dossier du projet que l'API peut modifier.
 
 Seuls l'intitulé, l'entreprise, la ville, la date de début, la durée, les missions,
 les technologies et les outils de l'offre sont envoyés. Les notes et le lien restent ici.
@@ -100,6 +116,9 @@ Chaque fichier n'est appliqué qu'une fois (la liste est gardée dans la table
 - `GET /offers` : liste les offres, de la plus récente à la plus ancienne.
 - `GET /profile` : dit si le profil est utilisable (`available`, et sinon `message`),
   sans jamais renvoyer son contenu.
+- `POST /profile/skills` : ajoute un point au profil (`skill`, 60 caractères au plus).
+  Répond 201 si le point est ajouté, 200 s'il est déjà là, 400 s'il est refusé,
+  409 si le profil n'existe pas.
 - `POST /offers/:id/compare` : compare l'offre avec le profil et renvoie `matches`
   (ce qui correspond), `missing` (ce qui manque) et `verdict` (`bon match`, `à voir`
   ou `peu adapté`). Ne modifie pas l'offre.

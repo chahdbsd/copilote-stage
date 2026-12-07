@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import Fastify from 'fastify';
 import { dedupKey } from './dedup.js';
+import { createComparer } from './compare.js';
 import { createExtractor, ExtractionError, MAX_TEXT_LENGTH } from './extract.js';
 import { PROFILE_PATH, readProfile } from './profile.js';
 import { buildXlsx } from './xlsx.js';
@@ -36,11 +37,13 @@ const offerSchema = {
   },
 };
 
+const idParams = {
+  type: 'object',
+  properties: { id: { type: 'integer', minimum: 1, maximum: 2147483647 } },
+};
+
 const statusSchema = {
-  params: {
-    type: 'object',
-    properties: { id: { type: 'integer', minimum: 1, maximum: 2147483647 } },
-  },
+  params: idParams,
   body: { type: 'object', required: ['status'], properties: { status } },
 };
 
@@ -90,10 +93,12 @@ const pageFiles = {
 };
 
 // services.extractOffer : l'extraction par IA (un faux modèle dans les tests).
+// services.compareOffer : la comparaison avec le profil (un faux modèle dans les tests).
 // services.profilePath : le fichier du profil (un fichier temporaire dans les tests).
 export function buildApp(db, options = {}, services = {}) {
   const app = Fastify(options);
   const extractOffer = services.extractOffer ?? createExtractor();
+  const compareOffer = services.compareOffer ?? createComparer();
   const profilePath = services.profilePath ?? PROFILE_PATH;
 
   for (const [path, [file, type]] of Object.entries(pageFiles)) {
@@ -166,6 +171,29 @@ export function buildApp(db, options = {}, services = {}) {
       if (!(err instanceof ExtractionError)) throw err;
       // Ni le texte de l'annonce ni la clé ne vont dans les journaux.
       request.log.warn({ statusCode: err.statusCode }, 'analyse impossible');
+      return reply.code(err.statusCode).send({ statusCode: err.statusCode, message: err.message });
+    }
+  });
+
+  // Compare une offre enregistrée avec le profil local. Lit seulement :
+  // l'offre n'est pas modifiée, et la décision de postuler reste à l'utilisateur.
+  app.post('/offers/:id/compare', { schema: { params: idParams } }, async (request, reply) => {
+    const { rows } = await db.query(`SELECT ${COLUMNS} FROM offers WHERE id = $1`, [request.params.id]);
+    if (rows.length === 0) {
+      return reply.code(404).send(new Error("Cette offre n'existe pas."));
+    }
+
+    const profile = await readProfile(profilePath);
+    if (!profile.available) {
+      return reply.code(409).send({ statusCode: 409, message: profile.message });
+    }
+
+    try {
+      return await compareOffer(rows[0], profile.text);
+    } catch (err) {
+      if (!(err instanceof ExtractionError)) throw err;
+      // Ni le profil, ni l'offre, ni la clé ne vont dans les journaux.
+      request.log.warn({ statusCode: err.statusCode }, 'comparaison impossible');
       return reply.code(err.statusCode).send({ statusCode: err.statusCode, message: err.message });
     }
   });

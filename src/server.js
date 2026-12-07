@@ -1,12 +1,14 @@
 import { buildApp } from './app.js';
 import { createPool } from './db.js';
+import { createComparerFromEnv } from './compare.js';
 import { createExtractorFromEnv } from './extract.js';
 import { migrate } from './migrate.js';
 
 const db = createPool();
 // LLM_PROVIDER choisit le fournisseur ; sa clé et son modèle viennent de .env.
 const extractOffer = createExtractorFromEnv();
-const app = buildApp(db, { logger: true }, { extractOffer });
+const compareOffer = createComparerFromEnv();
+const app = buildApp(db, { logger: true }, { extractOffer, compareOffer });
 // Sans cet écouteur, une coupure de la base arrêterait l'API.
 db.on('error', (err) => app.log.error(err));
 

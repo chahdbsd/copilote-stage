@@ -1,4 +1,5 @@
 import { createAnthropic } from './providers/anthropic.js';
+import { createGemini } from './providers/gemini.js';
 import { createMistral } from './providers/mistral.js';
 import { ProviderError } from './providers/errors.js';
 
@@ -20,6 +21,13 @@ export const PROVIDERS = {
     modelVariable: 'MISTRAL_MODEL',
     defaultModel: 'mistral-small-latest',
     create: createMistral,
+  },
+  gemini: {
+    label: 'Gemini',
+    keyVariable: 'GEMINI_API_KEY',
+    modelVariable: 'GEMINI_MODEL',
+    defaultModel: 'gemini-3.5-flash-lite',
+    create: createGemini,
   },
   anthropic: {
     label: 'Anthropic',

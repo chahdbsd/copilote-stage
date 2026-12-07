@@ -77,7 +77,12 @@ test('profil.md n\'est ni commité ni copié dans l\'image ; le modèle n\'a auc
   const dockerignore = await readFile(new URL('.dockerignore', root), 'utf8');
   assert.match(dockerignore, /^profil\/$/m);
   const compose = await readFile(new URL('compose.yaml', root), 'utf8');
-  assert.match(compose, /- \.\/profil:\/app\/profil:ro/);
+  // Le dossier profil/ est le seul dossier du projet monté en écriture.
+  assert.match(compose, /- \.\/profil:\/app\/profil:rw/);
+  const writable = compose.match(/^\s+- \.\/\S+$/gm).map((line) => line.trim()).filter((line) => !line.endsWith(':ro'));
+  assert.deepEqual(writable, ['- ./profil:/app/profil:rw']);
+  // Les fichiers temporaires de l'écriture sûre ne sont jamais commités.
+  assert.doesNotThrow(() => ignored('profil/.profil.md.0a1b2c3d4e5f.tmp'));
 
   const example = await readProfile(new URL('profil/profil.exemple.md', root));
   assert.equal(example.available, true);

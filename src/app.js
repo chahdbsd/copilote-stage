@@ -3,7 +3,9 @@ import Fastify from 'fastify';
 import { dedupKey } from './dedup.js';
 import { createComparer } from './compare.js';
 import { createExtractor, ExtractionError, MAX_TEXT_LENGTH } from './extract.js';
-import { PROFILE_PATH, readProfile } from './profile.js';
+import {
+  addSkill, PROFILE_PATH, ProfileError, readProfile,
+} from './profile.js';
 import { buildXlsx } from './xlsx.js';
 
 export const STATUSES = {
@@ -116,6 +118,20 @@ export function buildApp(db, options = {}, services = {}) {
   app.get('/profile', async () => {
     const { available, message } = await readProfile(profilePath);
     return available ? { available } : { available, message };
+  });
+
+  // Ajoute un point au profil (bouton « Je connais » de la comparaison).
+  // Le texte est vérifié dans addSkill, pour donner un message clair.
+  app.post('/profile/skills', {
+    schema: { body: { type: 'object', properties: { skill: { type: 'string' } } } },
+  }, async (request, reply) => {
+    try {
+      const result = await addSkill(profilePath, request.body?.skill);
+      return reply.code(result.added ? 201 : 200).send(result);
+    } catch (err) {
+      if (!(err instanceof ProfileError)) throw err;
+      return reply.code(err.statusCode).send({ statusCode: err.statusCode, message: err.message });
+    }
   });
 
   app.post('/offers', { schema: { body: offerSchema } }, async (request, reply) => {

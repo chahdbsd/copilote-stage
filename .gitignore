@@ -6,3 +6,5 @@ node_modules/
 
 # Profil personnel : reste sur cet ordinateur.
 profil/profil.md
+# Fichiers temporaires de l'écriture sûre du profil.
+profil/.*.tmp

@@ -31,9 +31,10 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
-    # Profil local (profil/profil.md) : lu par la comparaison, jamais modifié.
+    # Profil local (profil/profil.md) : lu par la comparaison, complété par
+    # le bouton « Je connais ». Seul ce dossier est monté en écriture.
     volumes:
-      - ./profil:/app/profil:ro
+      - ./profil:/app/profil:rw
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

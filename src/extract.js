@@ -1,4 +1,5 @@
 import { createAnthropic } from './providers/anthropic.js';
+import { createMistral } from './providers/mistral.js';
 import { ProviderError } from './providers/errors.js';
 
 export { ProviderError };
@@ -13,6 +14,13 @@ const RETRY_DELAY_MS = 500;
 // Fournisseurs possibles. Chaque modèle par défaut est un modèle économique,
 // suffisant pour relever des champs dans une annonce.
 export const PROVIDERS = {
+  mistral: {
+    label: 'Mistral',
+    keyVariable: 'MISTRAL_API_KEY',
+    modelVariable: 'MISTRAL_MODEL',
+    defaultModel: 'mistral-small-latest',
+    create: createMistral,
+  },
   anthropic: {
     label: 'Anthropic',
     keyVariable: 'ANTHROPIC_API_KEY',
@@ -21,7 +29,7 @@ export const PROVIDERS = {
     create: createAnthropic,
   },
 };
-export const DEFAULT_PROVIDER = 'anthropic';
+export const DEFAULT_PROVIDER = 'mistral';
 
 // Champs renvoyés, avec la longueur maximale acceptée par le formulaire.
 const FIELDS = {

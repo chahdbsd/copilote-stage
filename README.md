@@ -17,10 +17,19 @@ La page est sur http://localhost:3000.
 
 ## Analyse des annonces par IA
 
-L'extraction des informations d'une annonce utilise l'API Anthropic.
-Pour l'activer, mettre une clé dans `ANTHROPIC_API_KEY` du fichier `.env`
-(`ANTHROPIC_MODEL` permet de changer de modèle). Sans clé, tout le reste fonctionne.
-Les tests n'appellent jamais l'API : ils utilisent un faux modèle.
+L'extraction des informations d'une annonce utilise l'API d'un fournisseur d'IA,
+choisi par `LLM_PROVIDER` dans le fichier `.env` :
+
+| `LLM_PROVIDER` | Clé | Modèle (facultatif) |
+|---|---|---|
+| `mistral` (par défaut) | `MISTRAL_API_KEY` | `MISTRAL_MODEL` |
+| `gemini` | `GEMINI_API_KEY` | `GEMINI_MODEL` |
+| `anthropic` | `ANTHROPIC_API_KEY` | `ANTHROPIC_MODEL` |
+
+Sans modèle choisi, un modèle économique est utilisé (voir `src/extract.js`).
+Sans clé, tout le reste fonctionne ; l'analyse indique quelle variable ajouter.
+Chaque appel est limité à 20 secondes, avec une seule nouvelle tentative.
+Les tests n'appellent jamais d'API : ils utilisent de faux clients.
 
 ## Développer
 

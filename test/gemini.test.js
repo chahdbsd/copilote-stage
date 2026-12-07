@@ -39,6 +39,15 @@ const extractorWith = (client, options = {}) => createExtractor({
   provider: 'gemini', client, retryDelayMs: 0, ...options,
 });
 
+test('gemini est le fournisseur par défaut', async () => {
+  for (const env of [{}, { LLM_PROVIDER: '' }]) {
+    await assert.rejects(
+      createExtractorFromEnv(env)(annonce),
+      /fournisseur choisi est Gemini \(LLM_PROVIDER=gemini\)\. Ajoute GEMINI_API_KEY/,
+    );
+  }
+});
+
 test('gemini : choisi par LLM_PROVIDER, message clair sans clé', async () => {
   await assert.rejects(
     createExtractorFromEnv({ LLM_PROVIDER: 'gemini' })(annonce),

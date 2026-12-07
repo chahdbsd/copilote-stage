@@ -47,9 +47,9 @@ const extractorWith = (client, options = {}) => createExtractor({
   provider: 'mistral', client, retryDelayMs: 0, ...options,
 });
 
-test('mistral est le fournisseur par défaut', async () => {
+test('mistral : choisi par LLM_PROVIDER, message clair sans clé', async () => {
   await assert.rejects(
-    createExtractorFromEnv({})(annonce),
+    createExtractorFromEnv({ LLM_PROVIDER: 'mistral' })(annonce),
     /fournisseur choisi est Mistral \(LLM_PROVIDER=mistral\)\. Ajoute MISTRAL_API_KEY/,
   );
 });

@@ -24,7 +24,7 @@ services:
       DB_PORT: 5432
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
       # Facultatifs : sans clé, seule l'analyse par IA est indisponible.
-      LLM_PROVIDER: ${LLM_PROVIDER:-mistral}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
       MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
       MISTRAL_MODEL: ${MISTRAL_MODEL:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}

@@ -22,14 +22,17 @@ choisi par `LLM_PROVIDER` dans le fichier `.env` :
 
 | `LLM_PROVIDER` | Clé | Modèle (facultatif) |
 |---|---|---|
-| `mistral` (par défaut) | `MISTRAL_API_KEY` | `MISTRAL_MODEL` |
-| `gemini` | `GEMINI_API_KEY` | `GEMINI_MODEL` |
+| `gemini` (par défaut) | `GEMINI_API_KEY` | `GEMINI_MODEL` |
+| `mistral` | `MISTRAL_API_KEY` | `MISTRAL_MODEL` |
 | `anthropic` | `ANTHROPIC_API_KEY` | `ANTHROPIC_MODEL` |
 
 Sans modèle choisi, un modèle économique est utilisé (voir `src/extract.js`).
 Sans clé, tout le reste fonctionne ; l'analyse indique quelle variable ajouter.
 Chaque appel est limité à 20 secondes, avec une seule nouvelle tentative.
 Les tests n'appellent jamais d'API : ils utilisent de faux clients.
+
+Gemini est le fournisseur essayé en conditions réelles. Les adaptateurs
+Mistral et Anthropic sont testés seulement avec de faux clients.
 
 ## Développer
 

@@ -37,7 +37,7 @@ export const PROVIDERS = {
     create: createAnthropic,
   },
 };
-export const DEFAULT_PROVIDER = 'mistral';
+export const DEFAULT_PROVIDER = 'gemini';
 
 // Champs renvoyés, avec la longueur maximale acceptée par le formulaire.
 const FIELDS = {

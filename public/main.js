@@ -1,3 +1,4 @@
+import { comparisonSections, DECISION_NOTE, verdictLabel } from '/comparison.js';
 import { missionItems } from '/missions.js';
 import { summarize } from '/stats.js';
 
@@ -12,6 +13,11 @@ const analyzeForm = document.querySelector('#analyze-form');
 const analyzeButton = analyzeForm.querySelector('button');
 const analyzeMessage = document.querySelector('#analyze-message');
 const startDateRead = document.querySelector('#start-date-read');
+const compareInfo = document.querySelector('#compare-info');
+
+// Sans profil utilisable, le bouton « Comparer » est désactivé et
+// compareInfo explique comment créer le profil.
+let profile = { available: false, message: '' };
 
 const NOT_SPECIFIED = 'non précisé';
 const MAX_TEXT_LENGTH = 20000;
@@ -93,7 +99,76 @@ function offerItem(offer) {
     link.rel = 'noopener noreferrer';
     item.append(link);
   }
+  item.append(compareBlock(offer));
   return item;
+}
+
+function compareBlock(offer) {
+  const block = element('div', '', 'compare');
+  const compareButton = element('button', 'Comparer');
+  compareButton.type = 'button';
+  const result = element('div', '', 'comparison');
+  result.setAttribute('aria-live', 'polite');
+  if (!profile.available) {
+    compareButton.disabled = true;
+    compareButton.setAttribute('aria-describedby', 'compare-info');
+    compareButton.title = profile.message;
+  }
+  compareButton.addEventListener('click', () => compareWithProfile(offer, compareButton, result));
+  block.append(compareButton, result);
+  return block;
+}
+
+async function compareWithProfile(offer, compareButton, result) {
+  compareButton.disabled = true;
+  compareButton.textContent = 'Comparaison…';
+  result.replaceChildren(element('p', 'Comparaison avec ton profil en cours…', 'hint'));
+  try {
+    let response;
+    try {
+      response = await fetch(`/offers/${offer.id}/compare`, { method: 'POST' });
+    } catch {
+      throw new Error("Impossible de joindre l'API. Vérifie qu'elle est lancée.");
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || 'La comparaison a échoué. Réessaie.');
+    showComparison(result, data);
+  } catch (err) {
+    result.replaceChildren(element('p', err.message, 'status-error'));
+  } finally {
+    compareButton.disabled = false;
+    compareButton.textContent = 'Comparer';
+  }
+}
+
+// « Correspond » et « Manque » en listes ; chaque point est écrit avec textContent.
+function showComparison(result, data) {
+  const verdict = element('p', '', 'verdict');
+  verdict.append(element('strong', 'Avis : '), document.createTextNode(verdictLabel(data.verdict)));
+  result.replaceChildren(verdict);
+  for (const { title, items, empty } of comparisonSections(data)) {
+    result.append(element('h4', title));
+    if (items.length) {
+      const points = document.createElement('ul');
+      for (const point of items) points.append(element('li', point));
+      result.append(points);
+    } else {
+      result.append(element('p', empty, 'hint'));
+    }
+  }
+  result.append(element('p', DECISION_NOTE, 'hint'));
+}
+
+async function loadProfile() {
+  try {
+    const response = await fetch('/profile');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    profile = await response.json();
+  } catch {
+    profile = { available: false, message: "Impossible de vérifier le profil. Recharge la page pour réessayer." };
+  }
+  compareInfo.textContent = profile.available ? '' : profile.message;
+  compareInfo.hidden = profile.available;
 }
 
 // Une mission par ligne « - … » : une liste à puces. Sinon (ancien paragraphe),
@@ -196,6 +271,7 @@ function showStats(offers) {
 }
 
 async function loadOffers() {
+  await loadProfile();
   try {
     const response = await fetch('/offers');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

@@ -21,7 +21,7 @@ test('sert la page et ses fichiers', async () => {
   // Le lien d'export interroge la base : il est testé dans export.test.js.
   assert.match(page.body, /<a class="export" href="\/offers\/export\.xlsx" download>/);
   paths.splice(paths.findIndex(([, path]) => path === '/offers/export.xlsx'), 1);
-  assert.equal(paths.length, 5);
+  assert.equal(paths.length, 6);
   for (const [, path] of paths) {
     assert.equal((await app.inject(path)).statusCode, 200, path);
   }
@@ -71,4 +71,21 @@ test('les missions à tirets s\'affichent en liste, un ancien paragraphe tel que
   // Le formulaire garde un champ texte où les lignes à tirets restent modifiables.
   const page = (await app.inject('/')).body;
   assert.ok(page.includes('<textarea name="missions" maxlength="5000" rows="5" placeholder="- une mission par ligne"></textarea>'));
+});
+
+test('bouton « Comparer » sur chaque offre, désactivé sans profil, résultat en listes', async () => {
+  const script = (await app.inject('/main.js')).body;
+  assert.ok(script.includes("import { comparisonSections, DECISION_NOTE, verdictLabel } from '/comparison.js';"));
+  assert.ok(script.includes("item.append(compareBlock(offer));"));
+  assert.ok(script.includes("element('button', 'Comparer')"));
+  // Sans profil : bouton désactivé, relié au message qui explique quoi faire.
+  assert.match(script, /if \(!profile\.available\) \{\s+compareButton\.disabled = true;/);
+  assert.ok(script.includes("compareButton.setAttribute('aria-describedby', 'compare-info');"));
+  assert.ok(script.includes('compareInfo.textContent = profile.available ? \'\' : profile.message;'));
+  assert.ok(script.includes("fetch(`/offers/${offer.id}/compare`, { method: 'POST' })"));
+  // « Correspond » et « Manque » en listes <ul>, chaque point écrit avec textContent.
+  assert.ok(script.includes("points.append(element('li', point))"));
+
+  const page = (await app.inject('/')).body;
+  assert.ok(page.includes('<p id="compare-info" class="hint" hidden></p>'));
 });

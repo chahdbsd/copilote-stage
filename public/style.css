@@ -270,6 +270,17 @@ summary { cursor: pointer; font-weight: 650; }
 .facts dd.missions { display: block; white-space: normal; }
 .facts dd.missions ul { margin: 0.15rem 0 0; padding-left: 1.25rem; list-style: disc; }
 
+/* Comparaison avec le profil */
+#compare-info { margin-bottom: 1rem; font-size: 0.875rem; }
+#offers .compare { margin-top: 0.75rem; }
+#offers .compare button { padding: 0.45rem 0.9rem; border-radius: 10px; font-size: 0.875rem; }
+#offers .compare button:disabled { cursor: not-allowed; }
+.comparison { font-size: 0.875rem; }
+.comparison:not(:empty) { margin-top: 0.6rem; padding: 0.6rem 0.75rem; background: var(--surface); border-radius: 10px; }
+.comparison h4 { margin: 0.5rem 0 0.15rem; font-size: 0.875rem; }
+.comparison ul { margin: 0; padding-left: 1.25rem; list-style: disc; }
+.comparison p + p, .comparison ul + p { margin-top: 0.4rem; }
+
 /* Analyse d'une annonce */
 #analyze-form { padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px dashed var(--line); }
 .step { color: var(--muted); font-weight: 600; }

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import Fastify from 'fastify';
 import { dedupKey } from './dedup.js';
 import { createExtractor, ExtractionError, MAX_TEXT_LENGTH } from './extract.js';
+import { PROFILE_PATH, readProfile } from './profile.js';
 import { buildXlsx } from './xlsx.js';
 
 export const STATUSES = {
@@ -89,9 +90,11 @@ const pageFiles = {
 };
 
 // services.extractOffer : l'extraction par IA (un faux modèle dans les tests).
+// services.profilePath : le fichier du profil (un fichier temporaire dans les tests).
 export function buildApp(db, options = {}, services = {}) {
   const app = Fastify(options);
   const extractOffer = services.extractOffer ?? createExtractor();
+  const profilePath = services.profilePath ?? PROFILE_PATH;
 
   for (const [path, [file, type]] of Object.entries(pageFiles)) {
     app.get(path, async (request, reply) => {
@@ -102,6 +105,12 @@ export function buildApp(db, options = {}, services = {}) {
   }
 
   app.get('/health', async () => ({ status: 'ok' }));
+
+  // Dit seulement si le profil est utilisable, sans jamais renvoyer son contenu.
+  app.get('/profile', async () => {
+    const { available, message } = await readProfile(profilePath);
+    return available ? { available } : { available, message };
+  });
 
   app.post('/offers', { schema: { body: offerSchema } }, async (request, reply) => {
     const offer = request.body;

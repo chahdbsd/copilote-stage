@@ -4,3 +4,6 @@
 !src
 !public
 !db/migrations
+
+# Profil personnel : jamais copié dans l'image (il est monté en lecture seule).
+profil/

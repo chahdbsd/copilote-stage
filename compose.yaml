@@ -31,6 +31,9 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+    # Profil local (profil/profil.md) : lu par la comparaison, jamais modifié.
+    volumes:
+      - ./profil:/app/profil:ro
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

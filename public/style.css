@@ -280,6 +280,11 @@ summary { cursor: pointer; font-weight: 650; }
 .comparison h4 { margin: 0.5rem 0 0.15rem; font-size: 0.875rem; }
 .comparison ul { margin: 0; padding-left: 1.25rem; list-style: disc; }
 .comparison p + p, .comparison ul + p { margin-top: 0.4rem; }
+.comparison li + li { margin-top: 0.2rem; }
+.comparison button.known { margin-left: 0.25rem; padding: 0.1rem 0.5rem; border-radius: 8px; font-size: 0.75rem; }
+.comparison .added { margin-left: 0.25rem; color: var(--success); font-weight: 650; }
+.comparison .status-error { margin-left: 0.25rem; color: var(--error); font-weight: 600; }
+.comparison .rerun { font-weight: 650; }
 
 /* Analyse d'une annonce */
 #analyze-form { padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px dashed var(--line); }

@@ -1,4 +1,6 @@
-import { comparisonSections, DECISION_NOTE, verdictLabel } from '/comparison.js';
+import {
+  ADDED_LABEL, ALREADY_LABEL, comparisonSections, DECISION_NOTE, KNOWN_LABEL, RERUN_NOTE, verdictLabel,
+} from '/comparison.js';
 import { missionItems } from '/missions.js';
 import { summarize } from '/stats.js';
 
@@ -146,17 +148,53 @@ function showComparison(result, data) {
   const verdict = element('p', '', 'verdict');
   verdict.append(element('strong', 'Avis : '), document.createTextNode(verdictLabel(data.verdict)));
   result.replaceChildren(verdict);
-  for (const { title, items, empty } of comparisonSections(data)) {
+  for (const { title, items, empty, canAdd } of comparisonSections(data)) {
     result.append(element('h4', title));
     if (items.length) {
       const points = document.createElement('ul');
-      for (const point of items) points.append(element('li', point));
+      for (const point of items) points.append(canAdd ? missingPoint(point, result) : element('li', point));
       result.append(points);
     } else {
       result.append(element('p', empty, 'hint'));
     }
   }
   result.append(element('p', DECISION_NOTE, 'hint'));
+}
+
+// Un point qui manque, avec le bouton « Je connais » qui l'ajoute au profil.
+function missingPoint(point, result) {
+  const item = document.createElement('li');
+  const knownButton = element('button', KNOWN_LABEL, 'known');
+  knownButton.type = 'button';
+  knownButton.setAttribute('aria-label', `${KNOWN_LABEL} : ${point}`);
+  knownButton.addEventListener('click', () => addToProfile(point, item, knownButton, result));
+  item.append(element('span', point), ' ', knownButton);
+  return item;
+}
+
+// Ajoute le point au profil. La comparaison n'est pas relancée toute seule.
+async function addToProfile(point, item, knownButton, result) {
+  knownButton.disabled = true;
+  item.querySelector('.status-error')?.remove();
+  try {
+    let response;
+    try {
+      response = await fetch('/profile/skills', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ skill: point }),
+      });
+    } catch {
+      throw new Error("Impossible de joindre l'API. Vérifie qu'elle est lancée.");
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Le point n'a pas pu être ajouté au profil.");
+    knownButton.replaceWith(element('span', data.added ? ADDED_LABEL : ALREADY_LABEL, 'added'));
+    if (!result.querySelector('.rerun')) result.append(element('p', RERUN_NOTE, 'rerun'));
+  } catch (err) {
+    knownButton.disabled = false;
+    item.append(element('span', ` ${err.message}`, 'status-error'));
+  }
 }
 
 async function loadProfile() {

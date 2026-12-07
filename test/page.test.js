@@ -75,7 +75,7 @@ test('les missions à tirets s\'affichent en liste, un ancien paragraphe tel que
 
 test('bouton « Comparer » sur chaque offre, désactivé sans profil, résultat en listes', async () => {
   const script = (await app.inject('/main.js')).body;
-  assert.ok(script.includes("import { comparisonSections, DECISION_NOTE, verdictLabel } from '/comparison.js';"));
+  assert.match(script, /import \{\s+ADDED_LABEL, ALREADY_LABEL, comparisonSections, DECISION_NOTE, KNOWN_LABEL, RERUN_NOTE, verdictLabel,\s+\} from '\/comparison\.js';/);
   assert.ok(script.includes("item.append(compareBlock(offer));"));
   assert.ok(script.includes("element('button', 'Comparer')"));
   // Sans profil : bouton désactivé, relié au message qui explique quoi faire.
@@ -84,8 +84,25 @@ test('bouton « Comparer » sur chaque offre, désactivé sans profil, résultat
   assert.ok(script.includes('compareInfo.textContent = profile.available ? \'\' : profile.message;'));
   assert.ok(script.includes("fetch(`/offers/${offer.id}/compare`, { method: 'POST' })"));
   // « Correspond » et « Manque » en listes <ul>, chaque point écrit avec textContent.
-  assert.ok(script.includes("points.append(element('li', point))"));
+  assert.ok(script.includes("points.append(canAdd ? missingPoint(point, result) : element('li', point))"));
 
   const page = (await app.inject('/')).body;
   assert.ok(page.includes('<p id="compare-info" class="hint" hidden></p>'));
+});
+
+test('« Je connais » ajoute le point au profil, puis affiche « ajouté ✓ » sans relancer la comparaison', async () => {
+  const script = (await app.inject('/main.js')).body;
+  // Seuls les points de « Manque » ont le bouton.
+  assert.ok(script.includes('canAdd ? missingPoint(point, result) : element(\'li\', point)'));
+  assert.ok(script.includes("fetch('/profile/skills', {"));
+  assert.ok(script.includes('body: JSON.stringify({ skill: point })'));
+  // Le point est écrit avec textContent (fonction element), jamais en HTML.
+  assert.ok(script.includes("item.append(element('span', point), ' ', knownButton);"));
+  assert.doesNotMatch(script, /innerHTML|insertAdjacentHTML|outerHTML/);
+  // Après l'ajout : le bouton disparaît, remplacé par « ajouté ✓ », et le message invite à relancer.
+  assert.ok(script.includes("knownButton.replaceWith(element('span', data.added ? ADDED_LABEL : ALREADY_LABEL, 'added'));"));
+  assert.ok(script.includes("result.append(element('p', RERUN_NOTE, 'rerun'))"));
+  // La comparaison n'est pas relancée toute seule.
+  const addToProfile = script.slice(script.indexOf('async function addToProfile'), script.indexOf('async function loadProfile'));
+  assert.doesNotMatch(addToProfile, /compareWithProfile|\/compare/);
 });

@@ -1,6 +1,7 @@
 # Copilote de recherche de stage
 
-Page web et API pour enregistrer des offres de stage, suivre ses candidatures et les exporter vers Excel.
+Page web et API pour enregistrer des offres de stage, suivre ses candidatures, les comparer avec son profil
+et les exporter vers Excel.
 
 ## Démarrer
 
@@ -26,13 +27,41 @@ choisi par `LLM_PROVIDER` dans le fichier `.env` :
 | `mistral` | `MISTRAL_API_KEY` | `MISTRAL_MODEL` |
 | `anthropic` | `ANTHROPIC_API_KEY` | `ANTHROPIC_MODEL` |
 
-Sans modèle choisi, un modèle économique est utilisé (voir `src/extract.js`).
+Sans modèle choisi, un modèle économique est utilisé (voir `src/llm.js`).
 Sans clé, tout le reste fonctionne ; l'analyse indique quelle variable ajouter.
 Chaque appel est limité à 20 secondes, avec une seule nouvelle tentative.
 Les tests n'appellent jamais d'API : ils utilisent de faux clients.
 
 Gemini est le fournisseur essayé en conditions réelles. Les adaptateurs
 Mistral et Anthropic sont testés seulement avec de faux clients.
+
+## Comparer une offre avec son profil
+
+Le bouton « Comparer » d'une offre l'envoie, avec ton profil, au même fournisseur d'IA.
+Il affiche ce qui correspond, ce qui manque, et un avis court : « bon match », « à voir »
+ou « peu adapté ». Il n'y a aucune note chiffrée, et l'offre n'est pas modifiée.
+Ce n'est qu'un avis : la décision de postuler reste la tienne.
+
+Chaque point affiché est vérifié : ce qui correspond doit être écrit dans l'offre et dans
+le profil, ce qui manque doit être écrit dans l'offre et absent du profil. Le reste est écarté.
+
+Le profil est un fichier texte local, `profil/profil.md` :
+
+1. Copier `profil/profil.exemple.md` vers `profil/profil.md`.
+2. Le remplir : domaine visé, compétences et technologies maîtrisées, outils connus,
+   projets, langues, villes et date de début souhaitées.
+
+Le profil ne contient ni nom, ni adresse, ni téléphone, ni e-mail : il est envoyé au
+fournisseur d'IA à chaque comparaison. Un profil qui contient une adresse e-mail ou
+un numéro de téléphone est refusé.
+
+`profil/profil.md` est ignoré par git et par Docker : il n'est jamais commité ni copié
+dans l'image. Le dossier `profil/` est monté en lecture seule dans le conteneur, et
+le profil est relu à chaque comparaison : une modification compte tout de suite.
+Sans profil, le bouton « Comparer » est désactivé et la page explique comment le créer.
+
+Seuls l'intitulé, l'entreprise, la ville, la date de début, la durée, les missions,
+les technologies et les outils de l'offre sont envoyés. Les notes et le lien restent ici.
 
 ## Développer
 
@@ -69,6 +98,11 @@ Chaque fichier n'est appliqué qu'une fois (la liste est gardée dans la table
 - `POST /offers/analyze` : lit le texte d'une annonce (`text`, et en option `url`) avec l'IA
   et renvoie les champs trouvés, « non précisé » sinon. N'enregistre rien.
 - `GET /offers` : liste les offres, de la plus récente à la plus ancienne.
+- `GET /profile` : dit si le profil est utilisable (`available`, et sinon `message`),
+  sans jamais renvoyer son contenu.
+- `POST /offers/:id/compare` : compare l'offre avec le profil et renvoie `matches`
+  (ce qui correspond), `missing` (ce qui manque) et `verdict` (`bon match`, `à voir`
+  ou `peu adapté`). Ne modifie pas l'offre.
 - `PATCH /offers/:id/status` : change le statut (`a_postuler`, `postule`, `entretien`,
   `refuse`, `accepte`). Passer à `postule` remplit la date de candidature si elle est vide.
 - `GET /offers/export.xlsx` : télécharge toutes les offres dans un fichier Excel.

@@ -1,6 +1,7 @@
 import {
   ADDED_LABEL, ALREADY_LABEL, comparisonSections, DECISION_NOTE, KNOWN_LABEL, RERUN_NOTE, verdictLabel,
 } from '/comparison.js';
+import { analysisSource, linkNote } from '/link.js';
 import { missionItems } from '/missions.js';
 import { summarize } from '/stats.js';
 
@@ -368,23 +369,50 @@ function prefill(fields) {
   return missing;
 }
 
-async function analyze() {
-  const text = analyzeForm.elements.text.value.trim();
-  const url = analyzeForm.elements.url.value.trim();
-  if (!text) {
-    showAnalyzeMessage('error', "Colle le texte de l'annonce avant de lancer l'analyse.");
-    return;
+// Lit la page du lien et met son texte dans le champ « Annonce », pour le relire.
+// Renvoie la note à afficher, ou null si la page n'a pas pu être lue.
+async function readLink(url) {
+  showAnalyzeMessage('info', 'Lecture de la page du lien…');
+  const response = await fetch('/offers/read-link', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    showAnalyzeMessage('error', data.message ?? "La page n'a pas pu être lue. Colle le texte de l'annonce.");
+    return null;
   }
-  if (text.length > MAX_TEXT_LENGTH) {
-    showAnalyzeMessage('error', `L'annonce est trop longue (${text.length} caractères, ${MAX_TEXT_LENGTH} au maximum). Garde seulement la description du poste.`);
+  analyzeForm.elements.text.value = data.text;
+  return linkNote(data.truncated);
+}
+
+async function analyze() {
+  let text = analyzeForm.elements.text.value.trim();
+  const url = analyzeForm.elements.url.value.trim();
+  const source = analysisSource(text, url);
+  if (source === 'none') {
+    showAnalyzeMessage('error', "Colle le texte de l'annonce, ou indique son lien, avant de lancer l'analyse.");
     return;
   }
   if (url && !isWebLink(url)) {
     showAnalyzeMessage('error', 'Le lien doit commencer par http:// ou https://.');
     return;
   }
+  // Le texte collé garde la priorité : le lien n'est lu que sans texte.
+  let note = '';
+  if (source === 'link') {
+    note = await readLink(url);
+    if (note === null) return;
+    text = analyzeForm.elements.text.value.trim();
+    note += ' ';
+  }
+  if (text.length > MAX_TEXT_LENGTH) {
+    showAnalyzeMessage('error', `L'annonce est trop longue (${text.length} caractères, ${MAX_TEXT_LENGTH} au maximum). Garde seulement la description du poste.`);
+    return;
+  }
 
-  showAnalyzeMessage('info', "Analyse en cours… Cela peut prendre jusqu'à 40 secondes.");
+  showAnalyzeMessage('info', `${note}Analyse en cours… Cela peut prendre jusqu'à 40 secondes.`);
   const response = await fetch('/offers/analyze', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -392,14 +420,14 @@ async function analyze() {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    showAnalyzeMessage('error', data.message ?? "L'analyse a échoué. Remplis le formulaire à la main.");
+    showAnalyzeMessage('error', `${note}${data.message ?? "L'analyse a échoué. Remplis le formulaire à la main."}`);
     return;
   }
 
   const missing = prefill(data);
-  showAnalyzeMessage('success', missing
+  showAnalyzeMessage('success', note + (missing
     ? `Formulaire prérempli. ${missing} champ${missing > 1 ? 's' : ''} à compléter (en jaune). Relis tout avant d'enregistrer.`
-    : 'Formulaire prérempli. Relis tout avant d\'enregistrer.');
+    : 'Formulaire prérempli. Relis tout avant d\'enregistrer.'));
   form.elements.company.focus();
 }
 

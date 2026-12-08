@@ -21,7 +21,7 @@ test('sert la page et ses fichiers', async () => {
   // Le lien d'export interroge la base : il est testé dans export.test.js.
   assert.match(page.body, /<a class="export" href="\/offers\/export\.xlsx" download>/);
   paths.splice(paths.findIndex(([, path]) => path === '/offers/export.xlsx'), 1);
-  assert.equal(paths.length, 6);
+  assert.equal(paths.length, 7);
   for (const [, path] of paths) {
     assert.equal((await app.inject(path)).statusCode, 200, path);
   }
@@ -105,4 +105,21 @@ test('« Je connais » ajoute le point au profil, puis affiche « ajouté ✓ »
   // La comparaison n'est pas relancée toute seule.
   const addToProfile = script.slice(script.indexOf('async function addToProfile'), script.indexOf('async function loadProfile'));
   assert.doesNotMatch(addToProfile, /compareWithProfile|\/compare/);
+});
+
+test('« Analyser » lit le lien si l\'annonce est vide, et remplit le champ Annonce', async () => {
+  const script = (await app.inject('/main.js')).body;
+  assert.ok(script.includes("import { analysisSource, linkNote } from '/link.js';"));
+  assert.ok(script.includes("fetch('/offers/read-link'"));
+  // Le texte récupéré va dans le champ « Annonce » pour être relu, puis il est analysé.
+  assert.ok(script.includes('analyzeForm.elements.text.value = data.text;'));
+  assert.ok(script.includes("if (source === 'link') {"));
+  // Rien n'est enregistré : seule l'analyse est appelée ensuite, jamais POST /offers.
+  const readLink = script.slice(script.indexOf('async function readLink'), script.indexOf('async function analyze'));
+  assert.doesNotMatch(readLink, /'\/offers'/);
+  assert.doesNotMatch(readLink, /innerHTML/);
+
+  const page = (await app.inject('/')).body;
+  assert.match(page, /laisse vide pour lire le lien/);
+  assert.match(page, /lu seulement si l'annonce est vide/);
 });

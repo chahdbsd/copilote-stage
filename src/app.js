@@ -104,6 +104,7 @@ const pageFiles = {
   '/main.js': ['main.js', 'text/javascript; charset=utf-8'],
   '/stats.js': ['stats.js', 'text/javascript; charset=utf-8'],
   '/missions.js': ['missions.js', 'text/javascript; charset=utf-8'],
+  '/link.js': ['link.js', 'text/javascript; charset=utf-8'],
   '/comparison.js': ['comparison.js', 'text/javascript; charset=utf-8'],
 };
 

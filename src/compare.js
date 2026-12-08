@@ -1,5 +1,5 @@
 import { AiError, createLlm, llmOptionsFromEnv } from './llm.js';
-import { appearsIn, simplify } from './match.js';
+import { appearsInLoose, looseWords } from './match.js';
 
 // Avis possibles. Aucune note chiffrée : seulement un de ces trois mots.
 export const VERDICTS = ['bon match', 'à voir', 'peu adapté'];
@@ -72,7 +72,7 @@ function items(value) {
   for (const item of value) {
     if (typeof item !== 'string') continue;
     const text = item.trim();
-    const key = simplify(text);
+    const key = looseWords(text);
     if (!text || text.length > MAX_ITEM_LENGTH || seen.has(key)) continue;
     seen.add(key);
     result.push(text);
@@ -82,18 +82,19 @@ function items(value) {
 
 // Vérification « l'IA n'invente rien » : un point qui correspond doit être écrit
 // dans l'offre et dans le profil ; un point qui manque doit être écrit dans
-// l'offre et absent du profil. Les autres sont écartés.
+// l'offre et absent du profil. Les autres sont écartés. Le pluriel simple
+// est toléré (« APIs » = « API »), sur des mots entiers seulement.
 function cleanComparison(raw, offer, profile) {
   if (!VERDICTS.includes(raw?.verdict)) throw new AiError(502, COMPARE_WORDING.unreadable);
-  const inOffer = simplify(offer);
-  const inProfile = simplify(profile);
+  const inOffer = looseWords(offer);
+  const inProfile = looseWords(profile);
 
   const matches = items(raw.matches)
-    .filter((item) => appearsIn(item, inOffer) && appearsIn(item, inProfile))
+    .filter((item) => appearsInLoose(item, inOffer) && appearsInLoose(item, inProfile))
     .slice(0, MAX_ITEMS);
-  const matched = new Set(matches.map(simplify));
+  const matched = new Set(matches.map(looseWords));
   const missing = items(raw.missing)
-    .filter((item) => appearsIn(item, inOffer) && !appearsIn(item, inProfile) && !matched.has(simplify(item)))
+    .filter((item) => appearsInLoose(item, inOffer) && !appearsInLoose(item, inProfile) && !matched.has(looseWords(item)))
     .slice(0, MAX_ITEMS);
 
   return { verdict: raw.verdict, matches, missing };

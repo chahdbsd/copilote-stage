@@ -44,6 +44,8 @@ Ce n'est qu'un avis : la décision de postuler reste la tienne.
 
 Chaque point affiché est vérifié : ce qui correspond doit être écrit dans l'offre et dans
 le profil, ce qui manque doit être écrit dans l'offre et absent du profil. Le reste est écarté.
+Le pluriel simple est toléré (« APIs » = « API », « services » = « service »), sur des mots
+entiers seulement : « Java » n'est pas « JavaScript ».
 
 Le profil est un fichier texte local, `profil/profil.md` :
 

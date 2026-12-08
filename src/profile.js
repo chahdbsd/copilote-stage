@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { simplify } from './match.js';
+import { appearsInLoose, looseWords } from './match.js';
 
 // Profil local : profil/profil.md, jamais commité ni copié dans l'image.
 // Il est relu à chaque demande : une modification compte tout de suite.
@@ -83,15 +83,10 @@ export function checkSkill(raw) {
   return skill;
 }
 
-// Mots comparés sans majuscules, accents ni pluriel simple (« APIs » = « API »).
-function words(text) {
-  return simplify(text).trim().split(' ').filter(Boolean)
-    .map((word) => (word.length > 3 ? word.replace(/[sx]$/, '') : word));
-}
-
+// Mots comparés sans majuscules, accents ni pluriel simple (« APIs » = « API »),
+// avec la même règle que la comparaison.
 export function profileHasSkill(profileText, skill) {
-  const needle = words(skill).join(' ');
-  return needle !== '' && ` ${words(profileText).join(' ')} `.includes(` ${needle} `);
+  return appearsInLoose(skill, looseWords(profileText));
 }
 
 // Ajoute « - point » à la fin de la rubrique, créée si elle manque.

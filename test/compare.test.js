@@ -85,6 +85,25 @@ test('un avis hors des trois choix, ou une note chiffrée, est refusé', async (
   }
 });
 
+test('tolère le pluriel simple : « APIs » dans l\'offre correspond à « API REST » du profil', async () => {
+  const apiOffer = { title: 'Stage back-end', technologies: 'APIs, services, Docker' };
+  const apiProfile = '## Compétences\n- API REST\n- Service web\n- Dockers';
+  const client = fakeAnthropic(reply({ matches: ['APIs', 'services', 'Docker'], missing: ['APIs'], verdict: 'bon match' }));
+  const result = await comparerWith(client)(apiOffer, apiProfile);
+  // APIs = API, services = service, Docker = Dockers : tous présents dans le profil.
+  assert.deepEqual(result.matches, ['APIs', 'services', 'Docker']);
+  assert.deepEqual(result.missing, []);
+});
+
+test('le pluriel ne rapproche que des mots entiers : Java n\'est pas JavaScript', async () => {
+  const javaOffer = { title: 'Stage', technologies: 'Java, API' };
+  const javaProfile = '## Compétences\n- JavaScript\n- APIs';
+  const client = fakeAnthropic(reply({ matches: ['Java', 'API'], missing: [], verdict: 'à voir' }));
+  const result = await comparerWith(client)(javaOffer, javaProfile);
+  assert.ok(result.matches.includes('API'));
+  assert.ok(!result.matches.includes('Java'));
+});
+
 test('les erreurs du fournisseur gardent les messages clairs, sans la clé', async () => {
   const client = fakeAnthropic(new Anthropic.AuthenticationError(401, undefined, 'x', undefined));
   const compare = createComparer({ provider: 'anthropic', apiKey: 'cle-factice-de-test', client, retryDelayMs: 0 });

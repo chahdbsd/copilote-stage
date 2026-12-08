@@ -3,6 +3,10 @@ import Fastify from 'fastify';
 import { dedupKey } from './dedup.js';
 import { createComparer } from './compare.js';
 import { createExtractor, ExtractionError, MAX_TEXT_LENGTH } from './extract.js';
+import { createPageFetcher, MESSAGES as PAGE_MESSAGES, PageError } from './fetch-page.js';
+import {
+  EMPTY_PAGE_MESSAGE, MIN_PAGE_TEXT, needsLogin, pageText,
+} from './page-text.js';
 import {
   addSkill, PROFILE_PATH, ProfileError, readProfile,
 } from './profile.js';
@@ -60,6 +64,14 @@ const analyzeSchema = {
   },
 };
 
+const readLinkSchema = {
+  body: {
+    type: 'object',
+    required: ['url'],
+    properties: { url: { type: 'string', maxLength: 2000 } },
+  },
+};
+
 const COLUMNS = `id, company, title, city, url, missions, technologies, tools,
   start_date, duration, notes, status, applied_at, created_at`;
 
@@ -98,9 +110,11 @@ const pageFiles = {
 // services.extractOffer : l'extraction par IA (un faux modèle dans les tests).
 // services.compareOffer : la comparaison avec le profil (un faux modèle dans les tests).
 // services.profilePath : le fichier du profil (un fichier temporaire dans les tests).
+// services.fetchPage : la lecture d'une page web (faux DNS et faux réseau dans les tests).
 export function buildApp(db, options = {}, services = {}) {
   const app = Fastify(options);
   const extractOffer = services.extractOffer ?? createExtractor();
+  const fetchPage = services.fetchPage ?? createPageFetcher();
   const compareOffer = services.compareOffer ?? createComparer();
   const profilePath = services.profilePath ?? PROFILE_PATH;
 
@@ -188,6 +202,23 @@ export function buildApp(db, options = {}, services = {}) {
       if (!(err instanceof ExtractionError)) throw err;
       // Ni le texte de l'annonce ni la clé ne vont dans les journaux.
       request.log.warn({ statusCode: err.statusCode }, 'analyse impossible');
+      return reply.code(err.statusCode).send({ statusCode: err.statusCode, message: err.message });
+    }
+  });
+
+  // Lit la page d'une annonce et renvoie son texte, pour l'analyser ensuite
+  // comme un texte collé. N'enregistre rien.
+  app.post('/offers/read-link', { schema: readLinkSchema }, async (request, reply) => {
+    try {
+      const html = await fetchPage(request.body.url.trim());
+      if (needsLogin(html)) throw new PageError(422, PAGE_MESSAGES.login);
+      const { text, truncated } = pageText(html);
+      if (text.length < MIN_PAGE_TEXT) throw new PageError(422, EMPTY_PAGE_MESSAGE);
+      return { text, truncated };
+    } catch (err) {
+      if (!(err instanceof PageError)) throw err;
+      // Ni le lien, ni le contenu de la page ne vont dans les journaux.
+      request.log.warn({ statusCode: err.statusCode }, 'lecture du lien impossible');
       return reply.code(err.statusCode).send({ statusCode: err.statusCode, message: err.message });
     }
   });

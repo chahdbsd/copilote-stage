@@ -35,6 +35,36 @@ Les tests n'appellent jamais d'API : ils utilisent de faux clients.
 Gemini est le fournisseur essayé en conditions réelles. Les adaptateurs
 Mistral et Anthropic sont testés seulement avec de faux clients.
 
+## Lire une annonce depuis son lien
+
+Si le champ « Annonce » est vide et que le champ « Lien » est rempli, « Analyser » lit
+la page du lien, met son texte dans le champ « Annonce » (pour le relire), puis lance la
+même analyse qu'avec un texte collé. Un texte collé garde la priorité : le lien n'est
+alors pas lu. Rien n'est enregistré avant le clic sur « Enregistrer ».
+
+Script, style, navigation et pied de page sont retirés, et le texte est limité à
+20 000 caractères.
+
+Limites : certains sites ne donnent pas leur texte.
+
+- Une page dynamique (remplie par JavaScript), vide ou bloquée donne moins de
+  200 caractères : la page demande alors de coller le texte.
+- LinkedIn, Indeed et les pages qui demandent une connexion ne sont pas lus. Aucun
+  blocage n'est contourné : pas de connexion, pas de CAPTCHA, pas de proxy.
+
+Garde-fous, pour que l'API ne serve pas à atteindre le réseau local :
+
+- http et https seulement, ports 80 et 443 seulement, sans identifiant dans le lien ;
+- le nom de domaine est résolu et toute adresse privée, loopback, link-local ou
+  réservée est refusée (IPv4 et IPv6, IPv4 mappée en IPv6, 169.254.169.254, 0.0.0.0) ;
+  la connexion se fait à l'adresse déjà vérifiée ;
+- 3 redirections au plus, chacune vérifiée de la même façon ;
+- 10 secondes, 1 Mo et le type `text/html` au plus ;
+- aucun cookie ni identifiant envoyé, et un User-Agent qui dit que c'est un outil personnel ;
+- ni le lien complet, ni le contenu de la page ne vont dans les journaux.
+
+Les tests utilisent un faux réseau et un faux DNS.
+
 ## Comparer une offre avec son profil
 
 Le bouton « Comparer » d'une offre l'envoie, avec ton profil, au même fournisseur d'IA.
@@ -117,6 +147,8 @@ Chaque fichier n'est appliqué qu'une fois (la liste est gardée dans la table
   `missions`, `technologies`, `tools`, `start_date`, `duration`, `notes`, `status`, `applied_at`).
 - `POST /offers/analyze` : lit le texte d'une annonce (`text`, et en option `url`) avec l'IA
   et renvoie les champs trouvés, « non précisé » sinon. N'enregistre rien.
+- `POST /offers/read-link` : lit la page d'une annonce (`url`) et renvoie son texte
+  (`text`, et `truncated` s'il a été coupé). N'enregistre rien.
 - `GET /offers` : liste les offres, de la plus récente à la plus ancienne.
 - `GET /profile` : dit si le profil est utilisable (`available`, et sinon `message`),
   sans jamais renvoyer son contenu.

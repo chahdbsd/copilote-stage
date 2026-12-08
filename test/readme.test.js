@@ -27,3 +27,14 @@ test('le README dit comment les points sont classés', () => {
   assert.match(readme, /« Java » n'est pas « JavaScript »/);
   assert.match(readme, /un point mal rangé par l'IA est déplacé/);
 });
+
+test('le README explique la lecture d\'un lien, ses limites et ses garde-fous', () => {
+  assert.match(readme, /## Lire une annonce depuis son lien/);
+  assert.match(readme, /Un texte collé garde la priorité/);
+  assert.match(readme, /Limites : certains sites ne donnent pas leur texte/);
+  assert.match(readme, /page dynamique \(remplie par JavaScript\), vide ou bloquée/);
+  assert.match(readme, /LinkedIn, Indeed et les pages qui demandent une connexion ne sont pas lus/);
+  assert.match(readme, /IPv4 mappée en IPv6, 169\.254\.169\.254, 0\.0\.0\.0/);
+  assert.match(readme, /3 redirections au plus/);
+  assert.match(readme, /- `POST \/offers\/read-link`/);
+});

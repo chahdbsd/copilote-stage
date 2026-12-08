@@ -288,7 +288,6 @@ summary { cursor: pointer; font-weight: 650; }
 
 /* Analyse d'une annonce */
 #analyze-form { padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px dashed var(--line); }
-.step { color: var(--muted); font-weight: 600; }
 .missing { border-color: var(--warning); background: var(--warning-soft); }
 .missing::placeholder { color: var(--warning); font-style: italic; }
 #start-date-read { display: block; margin-top: 0.25rem; font-size: 0.875rem; }

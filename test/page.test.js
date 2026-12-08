@@ -127,3 +127,13 @@ test('« Analyser » lit le lien si l\'annonce est vide, et remplit le champ Ann
   assert.doesNotMatch(analyzeForm, /class="hint"/);
   assert.doesNotMatch(page, /laisse vide pour lire le lien|lu seulement si l'annonce est vide|Lien de l'annonce/);
 });
+
+test('le formulaire d\'enregistrement n\'a plus de consigne au-dessus des champs', async () => {
+  const page = (await app.inject('/')).body;
+  assert.doesNotMatch(page, /Relis et corrige avant d'enregistrer/);
+  assert.doesNotMatch(page, /class="step"/);
+  // Le formulaire reste là, et le message après l'analyse ne change pas.
+  assert.match(page, /<form id="offer-form" novalidate>\s+<label>Entreprise/);
+  const script = (await app.inject('/main.js')).body;
+  assert.ok(script.includes("Relis tout avant d'enregistrer."));
+});

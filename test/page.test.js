@@ -120,6 +120,10 @@ test('« Analyser » lit le lien si l\'annonce est vide, et remplit le champ Ann
   assert.doesNotMatch(readLink, /innerHTML/);
 
   const page = (await app.inject('/')).body;
-  assert.match(page, /laisse vide pour lire le lien/);
-  assert.match(page, /lu seulement si l'annonce est vide/);
+  // Titres simples, aide dans les champs (placeholder), plus de texte d'aide à côté.
+  const analyzeForm = page.slice(page.indexOf('<form id="analyze-form"'), page.indexOf('</form>'));
+  assert.match(analyzeForm, /<label>Annonce\s+<textarea name="text" rows="6" placeholder="Colle l'annonce ici, ou laisse vide et mets seulement le lien"><\/textarea>/);
+  assert.match(analyzeForm, /<label>Lien\s+<input name="url" type="url" maxlength="2000" placeholder="https:\/\/…" autocomplete="off">/);
+  assert.doesNotMatch(analyzeForm, /class="hint"/);
+  assert.doesNotMatch(page, /laisse vide pour lire le lien|lu seulement si l'annonce est vide|Lien de l'annonce/);
 });

@@ -7,12 +7,7 @@ function groupKey(text) {
     .replace(/[^\p{L}\p{N}+#]/gu, '');
 }
 
-function startOfWeek(now) {
-  const daysSinceMonday = (now.getDay() + 6) % 7;
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysSinceMonday);
-}
-
-export function summarize(offers, now = new Date()) {
+export function summarize(offers) {
   const cities = new Map();
   let withoutCity = 0;
 
@@ -27,12 +22,10 @@ export function summarize(offers, now = new Date()) {
     }
   }
 
-  const monday = startOfWeek(now);
   return {
     total: offers.length,
     companies: new Set(offers.map((offer) => groupKey(offer.company))).size,
     cities: cities.size,
-    thisWeek: offers.filter((offer) => new Date(offer.created_at) >= monday).length,
     byCity: [...cities.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'fr')),
     withoutCity,
   };

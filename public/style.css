@@ -106,8 +106,8 @@ section { scroll-margin-top: 4.5rem; }
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
   margin-top: 1rem;
 }
 
@@ -115,16 +115,17 @@ section { scroll-margin-top: 4.5rem; }
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  padding: 1rem 1.25rem;
+  padding: 0.75rem;
   border-radius: 22px;
 }
 
-.stats dd { font-size: 2.25rem; line-height: 1.15; font-weight: 750; }
+.stats dd { font-size: clamp(1.5rem, 7vw, 2.25rem); line-height: 1.15; font-weight: 750; }
+.stats dt { font-size: 0.8125rem; hyphens: auto; }
 
 .stats div:nth-child(1), #offers > li[data-color="0"] { background: var(--violet); }
 .stats div:nth-child(2), #offers > li[data-color="1"] { background: var(--pink); }
 .stats div:nth-child(3), #offers > li[data-color="2"] { background: var(--blue); }
-.stats div:nth-child(4), #offers > li[data-color="3"] { background: var(--yellow); }
+#offers > li[data-color="3"] { background: var(--yellow); }
 
 form { display: grid; gap: 1rem; }
 label { font-weight: 600; }
@@ -196,7 +197,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 @media (min-width: 48rem) {
   main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; padding: 1.5rem 1.5rem 4rem; }
   #accueil, #offres { grid-column: 1 / -1; }
-  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stats { gap: 1rem; }
+  .stats div { padding: 1rem 1.25rem; }
+  .stats dt { font-size: 1rem; }
 }
 
 @media (min-width: 64rem) {

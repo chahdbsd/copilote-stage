@@ -42,16 +42,32 @@ test('refuse un lien qui n\'est ni http ni https (400)', async () => {
   }
 });
 
-test('les cartes n\'affichent plus la date d\'ajout, mais gardent la candidature et la semaine', async () => {
+test('les cartes n\'affichent plus la date d\'ajout, mais gardent la candidature', async () => {
   const script = (await app.inject('/main.js')).body;
   assert.doesNotMatch(script, /Ajoutée le/);
   assert.doesNotMatch(script, /created_at/);
   assert.match(script, /\['Candidature', offer\.applied_at && formatDay\(offer\.applied_at\)\]/);
+});
 
-  // « Ajoutées cette semaine » compte toujours avec la date de création en base.
+test('le tableau de bord a 3 carreaux, sans « Ajoutées cette semaine »', async () => {
   const page = (await app.inject('/')).body;
-  assert.match(page, /<dt>Ajoutées cette semaine<\/dt><dd data-stat="thisWeek">/);
-  assert.match((await app.inject('/stats.js')).body, /offer\.created_at/);
+  const start = page.indexOf('<dl class="stats">');
+  const stats = page.slice(start, page.indexOf('</dl>', start));
+  assert.deepEqual([...stats.matchAll(/data-stat="(\w+)"/g)].map(([, name]) => name), ['total', 'companies', 'cities']);
+  assert.match(stats, /<dt>Offres au total<\/dt>/);
+  assert.match(stats, /<dt>Entreprises<\/dt>/);
+  assert.match(stats, /<dt>Villes<\/dt>/);
+  assert.doesNotMatch(page, /Ajoutées cette semaine|thisWeek/);
+
+  // Le calcul de la semaine n'existe plus.
+  const module = (await app.inject('/stats.js')).body;
+  assert.doesNotMatch(module, /thisWeek|startOfWeek|created_at/);
+
+  // Les 3 carreaux se partagent la ligne, sans place vide pour un quatrième.
+  const style = (await app.inject('/style.css')).body;
+  assert.match(style, /\.stats \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+  assert.doesNotMatch(style, /\.stats \{[^}]*repeat\((2|4),/);
+  assert.doesNotMatch(style, /\.stats div:nth-child\(4\)/);
 });
 
 test('les missions à tirets s\'affichent en liste, un ancien paragraphe tel quel', async () => {

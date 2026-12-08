@@ -21,3 +21,9 @@ test('le README dit que la page peut modifier le profil, et comment', () => {
   assert.doesNotMatch(readme, /lecture seule dans le conteneur/);
   assert.match(readme, /- `POST \/profile\/skills`/);
 });
+
+test('le README dit comment les points sont classés', () => {
+  assert.match(readme, /Le pluriel simple est toléré/);
+  assert.match(readme, /« Java » n'est pas « JavaScript »/);
+  assert.match(readme, /un point mal rangé par l'IA est déplacé/);
+});

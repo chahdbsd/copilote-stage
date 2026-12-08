@@ -93,7 +93,7 @@ test('le point ajouté est rangé dans « Correspond » à la comparaison suivan
     },
   };
   const compare = createComparer({ provider: 'anthropic', client });
-  const offer = { title: 'Stage', company: 'Exemple', tools: 'Jira, Git' };
+  const offer = { title: 'Stage', company: 'Exemple', tools: 'Jira' };
 
   const before = await compare(offer, await readFile(profilePath, 'utf8'));
   assert.deepEqual([before.matches, before.missing], [[], ['Jira']]);

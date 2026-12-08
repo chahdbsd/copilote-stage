@@ -1,9 +1,11 @@
+import { NOT_SPECIFIED } from './extract.js';
 import { AiError, createLlm, llmOptionsFromEnv } from './llm.js';
-import { appearsInLoose, looseWords } from './match.js';
+import { appearsInLoose, looseWords, simplify } from './match.js';
 
 // Avis possibles. Aucune note chiffrée : seulement un de ces trois mots.
 export const VERDICTS = ['bon match', 'à voir', 'peu adapté'];
-const MAX_ITEMS = 15;
+// Au plus 40 points par liste : assez pour toutes les technologies d'une offre.
+const MAX_ITEMS = 40;
 const MAX_ITEM_LENGTH = 120;
 
 export const COMPARE_SCHEMA = {
@@ -65,39 +67,49 @@ export function offerText(offer) {
     .join('\n');
 }
 
+// Points cités par le modèle. Une liste renvoyée en texte (« Python, SQL »)
+// est découpée au lieu d'être ignorée.
 function items(value) {
-  if (!Array.isArray(value)) return [];
-  const seen = new Set();
-  const result = [];
-  for (const item of value) {
-    if (typeof item !== 'string') continue;
-    const text = item.trim();
-    const key = looseWords(text);
-    if (!text || text.length > MAX_ITEM_LENGTH || seen.has(key)) continue;
-    seen.add(key);
-    result.push(text);
-  }
-  return result;
+  let list = [];
+  if (Array.isArray(value)) list = value;
+  else if (typeof value === 'string') list = value.split(/[,;\n]/);
+  return list
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter((item) => item && item.length <= MAX_ITEM_LENGTH);
 }
 
-// Vérification « l'IA n'invente rien » : un point qui correspond doit être écrit
-// dans l'offre et dans le profil ; un point qui manque doit être écrit dans
-// l'offre et absent du profil. Les autres sont écartés. Le pluriel simple
-// est toléré (« APIs » = « API »), sur des mots entiers seulement.
-function cleanComparison(raw, offer, profile) {
+// Technologies et outils écrits dans l'offre : chacun est classé, même si
+// le modèle l'a oublié ou l'a écrit autrement (« JavaScript (ES6) »).
+function listedInOffer(offer) {
+  return [offer.technologies, offer.tools]
+    .filter((value) => typeof value === 'string')
+    .flatMap((value) => items(value))
+    .filter((item) => simplify(item) !== simplify(NOT_SPECIFIED));
+}
+
+// Vérification « l'IA n'invente rien », puis classement par le code :
+// - un point qui n'est pas écrit dans l'offre est écarté ;
+// - un point écrit dans l'offre et dans le profil va dans « correspond » ;
+// - un point écrit dans l'offre et absent du profil va dans « manque ».
+// La liste où le modèle a rangé un point ne compte pas : un point mal rangé
+// est déplacé, pas perdu. Le pluriel simple est toléré (« APIs » = « API »),
+// sur des mots entiers seulement.
+function cleanComparison(raw, offer, offre, profile) {
   if (!VERDICTS.includes(raw?.verdict)) throw new AiError(502, COMPARE_WORDING.unreadable);
-  const inOffer = looseWords(offer);
+  const inOffer = looseWords(offre);
   const inProfile = looseWords(profile);
 
-  const matches = items(raw.matches)
-    .filter((item) => appearsInLoose(item, inOffer) && appearsInLoose(item, inProfile))
-    .slice(0, MAX_ITEMS);
-  const matched = new Set(matches.map(looseWords));
-  const missing = items(raw.missing)
-    .filter((item) => appearsInLoose(item, inOffer) && !appearsInLoose(item, inProfile) && !matched.has(looseWords(item)))
-    .slice(0, MAX_ITEMS);
-
-  return { verdict: raw.verdict, matches, missing };
+  const matches = [];
+  const missing = [];
+  const seen = new Set();
+  for (const item of [...items(raw.matches), ...items(raw.missing), ...listedInOffer(offer)]) {
+    const key = looseWords(item);
+    if (seen.has(key) || !appearsInLoose(item, inOffer)) continue;
+    seen.add(key);
+    (appearsInLoose(item, inProfile) ? matches : missing).push(item);
+  }
+  return { verdict: raw.verdict, matches: matches.slice(0, MAX_ITEMS), missing: missing.slice(0, MAX_ITEMS) };
 }
 
 // options : fournisseur, clé, modèle (voir createLlm dans llm.js).
@@ -111,7 +123,7 @@ export function createComparer(options = {}) {
       schema: COMPARE_SCHEMA,
       maxTokens: 2000,
     }, COMPARE_WORDING);
-    return cleanComparison(raw, offre, profile);
+    return cleanComparison(raw, offer, offre, profile);
   };
 }
 

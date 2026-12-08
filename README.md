@@ -46,6 +46,8 @@ Chaque point affiché est vérifié : ce qui correspond doit être écrit dans l
 le profil, ce qui manque doit être écrit dans l'offre et absent du profil. Le reste est écarté.
 Le pluriel simple est toléré (« APIs » = « API », « services » = « service »), sur des mots
 entiers seulement : « Java » n'est pas « JavaScript ».
+C'est le code qui range chaque point : un point mal rangé par l'IA est déplacé, et les
+technologies et outils écrits dans l'offre sont toujours classés, même si l'IA les oublie.
 
 Le profil est un fichier texte local, `profil/profil.md` :
 

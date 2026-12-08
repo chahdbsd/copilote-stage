@@ -70,12 +70,65 @@ test('écarte tout point qui n\'est pas écrit dans l\'offre ou dans le profil',
     verdict: 'bon match',
   }));
   const result = await comparerWith(client)(offer, profile);
-  // Java : dans aucun des deux. Excel : seulement dans le profil.
-  // Kubernetes : demandé par l'offre, mais absent du profil, donc pas « correspond ».
-  assert.deepEqual(result.matches, ['Python']);
-  // Docker : absent de l'offre. SQL : présent dans le profil, donc ne manque pas.
+  // Java : dans aucun des deux. Excel : seulement dans le profil. Docker : absent de l'offre.
+  // Ces trois points sont écartés. Kubernetes, mal rangé par le modèle, va dans « manque » ;
+  // SQL, mal rangé aussi, va dans « correspond ».
+  assert.deepEqual(result.matches, ['Python', 'SQL']);
   assert.deepEqual(result.missing, ['Kubernetes', 'Power BI']);
   assert.deepEqual(Object.keys(result).sort(), ['matches', 'missing', 'verdict']);
+});
+
+// Défaut vu sur une vraie offre : JavaScript, écrit dans l'offre et dans le profil,
+// n'apparaissait dans aucune liste. Chaque cause trouvée est testée.
+const webOffer = { title: 'Stage web', technologies: 'JavaScript, React, Node.js, SQL', tools: 'Git' };
+const webProfile = '## Compétences\n- JavaScript\n- SQL\n- Git';
+const where = (result, item) => {
+  if (result.matches.includes(item)) return 'correspond';
+  return result.missing.includes(item) ? 'manque' : 'absent';
+};
+
+test('un point mal rangé par le modèle est déplacé, pas perdu', async () => {
+  const client = fakeAnthropic(reply({ matches: ['SQL', 'React'], missing: ['JavaScript', 'Git'], verdict: 'à voir' }));
+  const result = await comparerWith(client)(webOffer, webProfile);
+  assert.equal(where(result, 'JavaScript'), 'correspond');
+  assert.equal(where(result, 'Git'), 'correspond');
+  assert.equal(where(result, 'React'), 'manque');
+});
+
+test('un point oublié par le modèle ou écrit autrement est repris de l\'offre', async () => {
+  for (const answer of [
+    { matches: ['SQL'], missing: ['React'] },
+    { matches: ['JavaScript (ES6)', 'SQL'], missing: ['React'] },
+    { matches: [], missing: [] },
+  ]) {
+    const result = await comparerWith(fakeAnthropic(reply({ ...answer, verdict: 'à voir' })))(webOffer, webProfile);
+    assert.equal(where(result, 'JavaScript'), 'correspond', JSON.stringify(answer));
+    assert.equal(where(result, 'Node.js'), 'manque', JSON.stringify(answer));
+    // « JavaScript (ES6) » n'est pas écrit dans l'offre : il reste écarté.
+    assert.ok(!result.matches.includes('JavaScript (ES6)'));
+  }
+});
+
+test('la limite de points ne coupe plus les listes d\'une offre ordinaire', async () => {
+  const many = Array.from({ length: 20 }, (_, i) => `Outil${i}`);
+  const longOffer = { ...webOffer, tools: `Git, ${many.join(', ')}` };
+  const client = fakeAnthropic(reply({ matches: [...many, 'JavaScript'], missing: [], verdict: 'à voir' }));
+  const result = await comparerWith(client)(longOffer, `${webProfile}\n${many.join('\n')}`);
+  assert.equal(where(result, 'JavaScript'), 'correspond');
+  assert.equal(result.matches.length, 23);
+});
+
+test('une liste renvoyée en texte au lieu d\'un tableau est lue quand même', async () => {
+  const client = fakeAnthropic(reply({ matches: 'JavaScript, SQL', missing: 'React', verdict: 'à voir' }));
+  const result = await comparerWith(client)(webOffer, webProfile);
+  assert.deepEqual(result.matches, ['JavaScript', 'SQL', 'Git']);
+  assert.deepEqual(result.missing, ['React', 'Node.js']);
+});
+
+test('« non précisé » dans les technologies de l\'offre n\'est jamais un point', async () => {
+  const client = fakeAnthropic(reply({ matches: [], missing: [], verdict: 'peu adapté' }));
+  const result = await comparerWith(client)({ title: 'Stage', technologies: 'non précisé', tools: 'Non précisé' }, webProfile);
+  assert.deepEqual([result.matches, result.missing], [[], []]);
 });
 
 test('un avis hors des trois choix, ou une note chiffrée, est refusé', async () => {
